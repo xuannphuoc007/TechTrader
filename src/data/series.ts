@@ -75,6 +75,22 @@ export const M15 = zigzag(100, [
 export const H4 = aggregate(M15, 16)
 export const M15_VIEW = 32 // the last 32 M15 candles = the last 2 H4 candles
 
+/* Bull vs bear battles (chapter 2) */
+export const RS_SUP = { lo: 98, hi: 100 }
+export const RS_RES = { lo: 108, hi: 110 }
+/** A range where both sides defend their zone, with one sweep above the ceiling and one below the floor. */
+export const RANGE_SWEEP = walk(103, [
+  [105.2, 0.3, 0.3], [107.4, 0.4, 0.3], [108.8, 0.7, 0.3], [106.9, 0.3, 0.3], [104.5, 0.3, 0.4], [102.0, 0.3, 0.3],
+  [100.6, 0.3, 0.8], [102.4, 0.4, 0.3], [104.8, 0.4, 0.3], [107.0, 0.4, 0.3], [109.4, 1.9, 0.3], [107.2, 0.3, 0.3],
+  [104.6, 0.3, 0.4], [102.3, 0.3, 0.3], [100.2, 0.3, 0.4], [100.4, 0.4, 3.8], [102.6, 0.3, 0.3], [105.1, 0.4, 0.3],
+  [107.6, 0.4, 0.3], [108.9, 0.5, 0.3], [106.8, 0.3, 0.3], [104.4, 0.3, 0.3],
+])
+export const SWEEP = { up: 10, down: 15 }
+/** An uptrend that runs out of steam: lower high, then a lower low — the bears take over. */
+export const TRANSITION = zigzag(100, [
+  { to: 104, n: 4 }, { to: 102, n: 3 }, { to: 107, n: 4 }, { to: 104.6, n: 3 }, { to: 106.2, n: 3 }, { to: 101.8, n: 4 }, { to: 103.6, n: 3 }, { to: 99, n: 4 }, { to: 100.6, n: 2 },
+], { seed: 41 })
+
 /* ---------- Chapter 3: support & resistance ---------- */
 export const SR_RANGE = walk(104.5, [
   [106.2, 0.3, 0.4], [108.0, 0.4, 0.3], [109.4, 0.9, 0.2], [107.6, 0.3, 0.3], [105.5, 0.4, 0.3], [103.4, 0.5, 0.3],

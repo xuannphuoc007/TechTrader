@@ -67,8 +67,8 @@ function FightScene({ f, op }: { f: number; op: number }) {
           <rect x={w - 50} y={Y(now.cur) - 10} width={48} height={20} rx={4} className="price-tag" />
           <text x={w - 45} y={Y(now.cur) + 4} className="axis tag">{fmt(now.cur, 1)}</text>
           {/* bull pushes up from below, bear presses down from above */}
-          <Bull x={cx - ox} y={Y(now.cur) + 52 * ms} s={(bullWins ? 1.12 : 0.92) * ms} glow={bullWins || (done && up)} op={bearWins ? 0.55 : 1} />
-          <Bear x={cx + ox} y={Y(now.cur) - 40 * ms} s={(bearWins ? 1.12 : 0.92) * ms} glow={bearWins || (done && !up)} op={bullWins ? 0.55 : 1} />
+          <Bull x={cx - ox} y={Y(now.cur) + 60 * ms} s={(bullWins ? 1.12 : 0.92) * ms} glow={bullWins || (done && up)} op={bearWins ? 0.55 : 1} />
+          <Bear x={cx + ox} y={Y(now.cur) - 62 * ms} s={(bearWins ? 1.12 : 0.92) * ms} glow={bearWins || (done && !up)} op={bullWins ? 0.55 : 1} />
           {done && (
             <g>
               <rect x={14} y={h - 46} width={w - 70} height={36} rx={10} className="result-pill" />

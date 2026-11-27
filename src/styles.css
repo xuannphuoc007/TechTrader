@@ -346,3 +346,15 @@ textarea:focus, input:focus { border-color: var(--gold); outline: none; }
 .layer { position: absolute; inset: 4px 8px 22px; }
 @keyframes sceneIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
 .scene-in { animation: sceneIn .55s ease both; }
+
+.fighter { transition: transform .35s ease, opacity .35s; }
+.fighter image { transition: filter .35s; }
+.fighter.tired image { filter: grayscale(.6) brightness(.75); }
+.fighter.glow-up image { filter: drop-shadow(0 0 12px rgba(46, 211, 183, .8)); }
+.fighter.glow-down image { filter: drop-shadow(0 0 12px rgba(255, 111, 97, .8)); }
+.fighter-shadow { fill: rgba(0, 0, 0, .45); }
+.bubble-text { font-size: 13.5px; font-weight: 700; }
+.hud { fill: var(--panel); stroke: var(--line2); }
+.hud-text { font-size: 13px; font-weight: 800; fill: var(--text); }
+[data-motion='reduce'] .fighter { transition: none; }
+.small-hud { font-size: 11.5px; font-weight: 700; fill: var(--dim); }

@@ -34,4 +34,6 @@ npm run check      # chỉ chạy kiểm tra dữ liệu nến
 - Trang tự chuyển sang 2D khi trình duyệt không có WebGL hoặc máy chạy chậm.
 - Chế độ toàn màn hình của biểu đồ hỗ trợ phím ← → ↑ ↓ và Esc.
 
+Nhân vật bò và gấu (src/assets) lấy từ hình minh hoạ được cung cấp cho bài học.
+
 Mọi dữ liệu đều là giả lập. Đây là nội dung giáo dục, không phải lời khuyên đầu tư.

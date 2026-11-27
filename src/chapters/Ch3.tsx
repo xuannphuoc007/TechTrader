@@ -4,6 +4,7 @@ import { Scrolly } from '../components/Scrolly'
 import { Chart, type ChartHL, type ChartZone } from '../components/Chart'
 import { Block, ChapterHead, Obs, Quiz, Scn, Seg } from '../components/ui'
 import * as D from '../data/series'
+import { BattleChart } from '../components/Battle'
 import { build, into } from '../lib/scroll'
 
 export function useZones() {
@@ -60,7 +61,6 @@ export function Ch3() {
       <div className="row">{outcomeSeg}</div>
     </> },
   ]
-  const focus: number[][] = [[], [], [E.touchRes, E.touchSup], [E.rejectRes, E.wickSup], [E.closeOut, E.closeOut + 1, E.closeOut + 2]]
   const hlsBy: ChartHL[][] = [[], [], [
     { i: E.touchRes, mode: 'range', text: t({ vi: 'gấu chặn', en: 'bears block' }) }, { i: E.touchSup, mode: 'range', text: t({ vi: 'bò đỡ', en: 'bulls catch' }) },
   ], [
@@ -78,13 +78,20 @@ export function Ch3() {
         spans={show > H + 0.5 ? [{ from: H, to: cs.length - 1, text: outcome === 'held' ? t({ vi: 'giữ được', en: 'held' }) : t({ vi: 'thất bại', en: 'failed' }) }] : []}
         hls={[{ i: 5, mode: 'body', text: t({ vi: 'đóng trên 112', en: 'close > 112' }) }, { i: H, mode: 'range', tone: outcome === 'held' ? 'up' : 'warn' }]} /></div>
     }
+    if (s >= 2) {
+      const show = s === 2 ? 1 + 9 * build(pos, 2) : s === 3 ? 10 + 8 * build(pos, 3) : 18 + (R.length - 18) * build(pos, 4)
+      const up = Math.floor(show + 0.001)
+      const hls = hlsBy[s].filter((h) => h.i < up)
+      const inZone = (z: { lo: number; hi: number }) => hls.some((h) => R[h.i].l <= z.hi && R[h.i].h >= z.lo)
+      const zl = Z.sup(), rl = Z.res()
+      return <div className="layer scene-in" key="sr-battle"><BattleChart cs={R} show={Math.max(1, show)} y0={92} y1={114} zones={{ sup: D.SUP, res: D.RES }} hideZones={!zonesOn}
+        zoneLabels={{ sup: zl.label!, res: rl.label! }} glow={{ sup: inZone(D.SUP), res: inZone(D.RES) }} hls={hls} marks={[]} hud={false}
+        label={t({ vi: 'Hỗ trợ và kháng cự', en: 'Support and resistance' })} /></div>
+    }
     const show = s === 0 ? 2 + (R.length - 2) * build(pos, 0) : R.length
-    const hls = hlsBy[s]
-    const inZone = (z: { lo: number; hi: number }) => hls.some((h) => R[h.i].l <= z.hi && R[h.i].h >= z.lo)
     const zg = into(pos, 1)
     return <Chart label={t({ vi: 'Hỗ trợ và kháng cự', en: 'Support and resistance' })} candles={R} show={show} slots={R.length} tween={false} y0={92} y1={114}
-      dim={focus[s].length ? focus[s] : undefined}
-      zones={s >= 1 && zonesOn ? [Z.res(inZone(D.RES), zg), Z.sup(inZone(D.SUP), zg)] : []} hls={hls} />
+      zones={s >= 1 && zonesOn ? [Z.res(false, zg), Z.sup(false, zg)] : []} />
   }
   return (
     <section id="ch3" data-chapter="ch3" className="chapter">

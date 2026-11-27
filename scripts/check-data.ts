@@ -29,6 +29,12 @@ const h4 = S.H4
 ok(h4[h4.length - 1].c < h4[h4.length - 1].o && h4[h4.length - 2].c < h4[h4.length - 2].o, 'last two H4 candles red')
 ok(h4[h4.length - 1].l > h4[Math.floor(h4.length / 2)].l, 'H4 still in uptrend (last low above mid low)')
 
+// Battles
+const sw = S.RANGE_SWEEP
+ok(sw[S.SWEEP.up].h > S.RS_RES.hi && sw[S.SWEEP.up].c < S.RS_RES.hi, 'sweep up')
+ok(sw[S.SWEEP.down].l < S.RS_SUP.lo && sw[S.SWEEP.down].c > S.RS_SUP.hi, 'sweep down')
+ok(sw.every((c, i) => i === S.SWEEP.up || i === S.SWEEP.down || (c.h <= S.RS_RES.hi && c.l >= S.RS_SUP.lo)), 'range stays inside apart from sweeps')
+ok(seq(S.TRANSITION) === 'H0,L0,HH,HL,LH,LL,LH,LL', 'transition ' + seq(S.TRANSITION))
 // Patterns follow the lesson conventions
 ok(pinBar(S.PIN) === 'bull', 'PIN is bull pin')
 ok(S.PIN_MID.at(-1) === S.PIN && S.PIN_SUP.at(-1) === S.PIN, 'same pin in both contexts')

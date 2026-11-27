@@ -37,6 +37,7 @@ type Props = {
   future?: boolean
   tween?: boolean
   icons?: ChartIcon[]
+  overlay?: (s: { X: (i: number) => number; Y: (v: number) => number; padL: number; padT: number; pw: number; ph: number; w: number; h: number }) => ReactNode
   fade?: number
 }
 
@@ -199,9 +200,10 @@ export function Chart(p: Props) {
               <text x={padL + pw + 8} y={Y(last.c) + 4} className="axis tag">{fmt(last.c, 2)}</text>
             </g>
           )}
+          {p.overlay?.({ X, Y, padL, padT, pw, ph, w, h })}
           {p.title && <text x={padL + 2} y={20} className="chart-title">{p.title}</text>}
           {p.badge !== false && (
-            <text x={padL + pw} y={20} textAnchor="end" className="badge">{t({ vi: 'Dữ liệu giả lập', en: 'Simulated data' })}</text>
+            <text x={padL + pw} y={p.title && w < 560 ? h - 2 : 20} textAnchor="end" className="badge">{t({ vi: 'Dữ liệu giả lập', en: 'Simulated data' })}</text>
           )}
           {p.future && show < n && Number.isInteger(show) && (
             <g>

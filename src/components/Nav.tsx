@@ -145,8 +145,8 @@ export function Footer() {
         {s.slow && <span className="muted">{t({ vi: 'Máy chạy chậm — đã chuyển sang 2D.', en: 'Slow device — switched to 2D.' })}</span>}
       </div>
       <p>{t({
-        vi: 'Jimmie – Crypto Odds · Nội dung giáo dục. Mọi biểu đồ là dữ liệu giả lập, không phải giá thật và không phải lời khuyên đầu tư. Bài học không đưa ra tỷ lệ thắng hay lời hứa lợi nhuận.',
-        en: 'Jimmie – Crypto Odds · Educational content. All charts use simulated data — not real prices and not investment advice. This lesson makes no win-rate or profit claims.',
+        vi: 'Jimmie – Crypto Odds · Nhân vật bò và gấu: hình minh hoạ được cung cấp cho bài học. Nội dung giáo dục. Mọi biểu đồ là dữ liệu giả lập, không phải giá thật và không phải lời khuyên đầu tư. Bài học không đưa ra tỷ lệ thắng hay lời hứa lợi nhuận.',
+        en: 'Jimmie – Crypto Odds · Bull & bear characters: artwork supplied for this lesson. Educational content. All charts use simulated data — not real prices and not investment advice. This lesson makes no win-rate or profit claims.',
       })}</p>
     </footer>
   )
