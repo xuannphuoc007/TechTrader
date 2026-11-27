@@ -57,7 +57,7 @@ export function Quiz({ q, opts, onAnswer, compact }: { q: T; opts: QOpt[]; onAns
 export function ChapterHead({ n, title, lead }: { n: string; title: T; lead?: T }) {
   const t = useT()
   return (
-    <header className="ch-head" data-anchor="block">
+    <header className="ch-head" data-anchor="block" data-reveal>
       <div className="ch-n">{n}</div>
       <h2>{t(title)}</h2>
       {lead && <p className="lead">{t(lead)}</p>}
@@ -66,5 +66,5 @@ export function ChapterHead({ n, title, lead }: { n: string; title: T; lead?: T 
 }
 
 export function Block({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={`block ${className ?? ''}`} data-anchor="block">{children}</div>
+  return <div className={`block ${className ?? ''}`} data-anchor="block" data-reveal>{children}</div>
 }

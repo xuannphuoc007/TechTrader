@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useLang, useT, type TS } from '../lib/i18n'
 import { useSettings } from '../lib/settings'
-import { stepAlign } from './Scrolly'
+import { stepTop } from './Scrolly'
 
 export const CHAPTERS: { id: string; n: string; name: TS }[] = [
   { id: 'hero', n: '', name: { vi: 'Mở đầu', en: 'Intro' } },
@@ -29,7 +29,7 @@ export function scrollToId(id: string) {
 function anchors() {
   return [...document.querySelectorAll<HTMLElement>('[data-anchor]')].filter((el) => el.offsetParent !== null)
 }
-const alignY = (el: HTMLElement) => (el.dataset.anchor === 'step' ? stepAlign() : HEADER + 16)
+const alignY = (el: HTMLElement) => (el.dataset.anchor === 'step' ? stepTop(el) : HEADER + 16)
 function currentAnchor(list: HTMLElement[]) {
   let cur = -1
   list.forEach((el, i) => { if (el.getBoundingClientRect().top <= alignY(el) + 12) cur = i })
@@ -65,6 +65,30 @@ function useCurrentChapter() {
     return () => { removeEventListener('scroll', on); removeEventListener('resize', on) }
   }, [])
   return { cur, prog }
+}
+
+/** Scroll-scrubbed reveal: elements with [data-reveal] slide/fade in as they enter, and reverse on the way back. */
+export function useRevealEngine() {
+  useEffect(() => {
+    let raf = 0
+    const run = () => {
+      raf = 0
+      const reduce = document.documentElement.dataset.motion === 'reduce'
+      const vh = innerHeight
+      document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((el) => {
+        const r = el.getBoundingClientRect()
+        const v = reduce ? 1 : Math.max(0, Math.min(1, (vh - r.top) / (vh * 0.32)))
+        el.style.setProperty('--rv', v.toFixed(3))
+      })
+    }
+    const on = () => { if (!raf) raf = requestAnimationFrame(run) }
+    run()
+    addEventListener('scroll', on, { passive: true })
+    addEventListener('resize', on)
+    const mo = new MutationObserver(on)
+    mo.observe(document.body, { childList: true, subtree: true })
+    return () => { removeEventListener('scroll', on); removeEventListener('resize', on); mo.disconnect() }
+  }, [])
 }
 
 export function Header() {

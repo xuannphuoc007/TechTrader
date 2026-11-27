@@ -96,7 +96,7 @@ const JOURNAL: TS[] = [
   { vi: 'Vùng giá đang quan sát', en: 'Zone being watched' },
   { vi: 'Điều giá đã làm', en: 'What price did' },
   { vi: 'Điều kiện để xem xét vào', en: 'Condition to consider entry' },
-  { vi: 'Điểm vô hiệu', en: 'Invalidation point' },
+  { vi: 'Chỗ báo sai (điểm vô hiệu)', en: '“Wrong if” point (invalidation)' },
   { vi: 'Rủi ro dự kiến và quy mô', en: 'Planned risk and size' },
   { vi: 'Điều kiện đứng ngoài', en: 'Stay-out condition' },
   { vi: 'Ảnh trước và sau', en: 'Before and after screenshots' },
@@ -152,7 +152,7 @@ export function Ch6() {
   return (
     <section id="ch6" data-chapter="ch6" className="chapter">
       <ChapterHead n={t({ vi: 'Chương 6', en: 'Chapter 6' })} title={{ vi: 'Rủi ro và nhật ký thực hành', en: 'Risk and a practice journal' }}
-        lead={{ vi: 'Ví dụ toán học giả lập: số dư 1.000 USD, chịu rủi ro 10 USD, vào 102, dừng 98.', en: 'A simulated maths example: 1,000 USD balance, 10 USD risk, entry 102, stop 98.' }} />
+        lead={{ vi: 'Trước khi vào lệnh, hãy biết mình có thể mất bao nhiêu. Ví dụ giả lập: có 1.000 USD, chấp nhận mất tối đa 10 USD, mua ở 102, cắt lỗ ở 98.', en: 'Before entering, know how much you could lose. Simulated example: 1,000 USD account, willing to lose at most 10 USD, buy at 102, stop-loss at 98.' }} />
       <Block className="risk-explain">
         <ol className="calc-steps">
           <li>{t({ vi: 'Chênh lệch giữa giá vào và điểm dừng: 102 − 98 = 4 USD mỗi đơn vị.', en: 'Distance from entry to stop: 102 − 98 = 4 USD per unit.' })}</li>
@@ -160,8 +160,8 @@ export function Ch6() {
           <li>{t({ vi: 'Nếu giá tham chiếu để thoát là 110: phần thưởng 8 USD mỗi đơn vị = 2 lần khoảng dừng, tức 2R trước chi phí.', en: 'With a reference exit at 110: reward 8 USD per unit = twice the stop distance, i.e. 2R before costs.' })}</li>
         </ol>
         <ul className="facts">
-          <li>{t({ vi: '1R là mức rủi ro ban đầu theo kế hoạch — ở đây 10 USD.', en: '1R is the initial planned risk — here 10 USD.' })}</li>
-          <li>{t({ vi: 'Điểm dừng gắn với nơi ý tưởng mất hiệu lực, không chọn theo số tiền muốn mất.', en: 'The stop goes where the idea is invalidated, not where the money feels comfortable.' })}</li>
+          <li>{t({ vi: '1R = số tiền bạn chấp nhận mất nếu sai — ở đây 10 USD. “2R” nghĩa là lời gấp đôi số đó.', en: '1R = the amount you accept losing if wrong — here 10 USD. “2R” means a gain of twice that.' })}</li>
+          <li>{t({ vi: 'Điểm dừng (cắt lỗ) đặt ở chỗ báo sai của ý tưởng, không đặt theo số tiền mình thích mất.', en: 'The stop (stop-loss) goes at the idea’s “wrong if” point, not where the money feels comfortable.' })}</li>
           <li>{t({ vi: 'Quy mô vị thế được tính sau khi đã có điểm dừng.', en: 'Position size is calculated after the stop is set.' })}</li>
           <li>{t({ vi: 'Phí và trượt giá có thể làm mức lỗ thực tế khác dự kiến.', en: 'Fees and slippage can make the real loss differ from the plan.' })}</li>
         </ul>

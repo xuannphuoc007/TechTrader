@@ -2,13 +2,15 @@ import { type ReactNode, useId } from 'react'
 import type { Candle } from '../lib/candles'
 import { useSize, useTween } from '../lib/motion'
 import { useFmt, useT } from '../lib/i18n'
+import { BullHead, BearHead } from './Mascots'
 
 export type Tone = 'up' | 'down' | 'gold' | 'muted' | 'warn' | 'cyan'
-export type ChartZone = { lo: number; hi: number; label?: string; glow?: boolean; tone?: 'gold' | 'muted' }
-export type ChartLevel = { price: number; label: string; tone?: Tone; dash?: boolean }
-export type ChartMark = { i: number; at: 'high' | 'low'; text: string; tone?: Tone; dashed?: boolean }
+export type ChartZone = { lo: number; hi: number; label?: string; glow?: boolean; tone?: 'gold' | 'muted'; grow?: number; icon?: 'bull' | 'bear' }
+export type ChartLevel = { price: number; label: string; tone?: Tone; dash?: boolean; op?: number }
+export type ChartMark = { i: number; at: 'high' | 'low'; text: string; tone?: Tone; dashed?: boolean; op?: number }
 export type ChartHL = { i: number; mode: 'body' | 'range' | 'candle'; tone?: Tone; text?: string }
 export type ChartSpan = { from: number; to: number; text: string }
+export type ChartIcon = { i: number; price: number; kind: 'bull' | 'bear'; text?: string; dx?: number; op?: number }
 
 type Props = {
   candles: Candle[]
@@ -33,6 +35,9 @@ type Props = {
   className?: string
   children?: ReactNode
   future?: boolean
+  tween?: boolean
+  icons?: ChartIcon[]
+  fade?: number
 }
 
 const COL: Record<Tone, string> = {
@@ -51,7 +56,9 @@ export function Chart(p: Props) {
   const [ref, { w, h }] = useSize<HTMLDivElement>()
   const n = p.slots ?? p.candles.length
   const show = p.show ?? p.candles.length
-  const d = useTween({ x0: p.xFrom ?? -0.6, x1: p.xTo ?? n - 0.4, y0: p.y0, y1: p.y1 })
+  const target = { x0: p.xFrom ?? -0.6, x1: p.xTo ?? n - 0.4, y0: p.y0, y1: p.y1 }
+  const tw = useTween(target)
+  const d = p.tween === false ? target : tw
   const padL = 10, padR = 62, padT = 34, padB = 14
   const pw = Math.max(10, w - padL - padR)
   const ph = Math.max(10, h - padT - padB)
@@ -63,7 +70,7 @@ export function Chart(p: Props) {
   const ticks: number[] = []
   for (let v = Math.ceil(d.y0 / step) * step; v <= d.y1 + 1e-9; v += step) ticks.push(Math.round(v * 100) / 100)
   const dimSet = p.dim ? new Set(p.dim) : null
-  const last = show > 0 ? p.candles[show - 1] : null
+  const last = show >= 1 ? p.candles[Math.floor(show) - 1] : null
   const clipId = 'clip' + useId().replace(/:/g, '')
 
   return (
@@ -81,11 +88,13 @@ export function Chart(p: Props) {
           ))}
           <g clipPath={`url(#${clipId})`}>
             {p.zones?.map((z, k) => (
-              <g key={k} className={`zone ${z.glow ? 'glow' : ''} ${z.tone === 'muted' ? 'muted' : ''}`}>
-                <rect x={padL} width={pw} y={Y(z.hi)} height={Math.max(1, Y(z.lo) - Y(z.hi))} className="zone-fill" />
-                <line x1={padL} x2={padL + pw} y1={Y(z.hi)} y2={Y(z.hi)} className="zone-edge" />
-                <line x1={padL} x2={padL + pw} y1={Y(z.lo)} y2={Y(z.lo)} className="zone-edge" />
-                {z.label && <text x={padL + 8} y={Y(z.hi) - 6} className="zone-label">{z.label}</text>}
+              <g key={k} className={`zone ${z.glow ? 'glow' : ''} ${z.tone === 'muted' ? 'muted' : ''}`} opacity={Math.min(1, (z.grow ?? 1) * 3)}>
+                <rect x={padL} width={pw * (z.grow ?? 1)} y={Y(z.hi)} height={Math.max(1, Y(z.lo) - Y(z.hi))} className="zone-fill" />
+                <line x1={padL} x2={padL + pw * (z.grow ?? 1)} y1={Y(z.hi)} y2={Y(z.hi)} className="zone-edge" />
+                <line x1={padL} x2={padL + pw * (z.grow ?? 1)} y1={Y(z.lo)} y2={Y(z.lo)} className="zone-edge" />
+                {z.icon === 'bull' && <BullHead x={padL + 22} y={(Y(z.hi) + Y(z.lo)) / 2} s={0.62} />}
+                {z.icon === 'bear' && <BearHead x={padL + 22} y={(Y(z.hi) + Y(z.lo)) / 2} s={0.62} />}
+                {z.label && <text x={padL + (z.icon ? 42 : 8)} y={Y(z.hi) - 6} className="zone-label">{z.label}</text>}
               </g>
             ))}
             {p.spans?.map((s, k) => (
@@ -96,7 +105,7 @@ export function Chart(p: Props) {
             ))}
             {p.hls?.map((hl, k) => {
               const c = p.candles[hl.i]
-              if (!c || hl.i >= show) return null
+              if (!c || hl.i >= show - 0.02) return null
               const top = hl.mode === 'body' ? Math.max(c.o, c.c) : c.h
               const bot = hl.mode === 'body' ? Math.min(c.o, c.c) : c.l
               const padX = hl.mode === 'range' ? cw * 0.75 : cw * 0.32
@@ -109,28 +118,35 @@ export function Chart(p: Props) {
                 </g>
               )
             })}
-            {p.candles.map((c, i) => {
-              const up = c.c >= c.o
+            {p.candles.map((c0, i) => {
+              const f = Math.max(0, Math.min(1, show - i))
+              if (f <= 0) return null
+              // a partially revealed candle "grows" out of its open price
+              const cc = c0.o + (c0.c - c0.o) * f
+              const c = f >= 1 ? c0 : { o: c0.o, c: cc, h: Math.max(c0.o, cc) + (c0.h - Math.max(c0.o, c0.c)) * f, l: Math.min(c0.o, cc) - (Math.min(c0.o, c0.c) - c0.l) * f }
+              const up = c0.c >= c0.o
               const x = X(i)
-              const yb = Y(Math.max(c.o, c.c))
-              const bh = Math.max(1.5, Y(Math.min(c.o, c.c)) - yb)
-              const op = i >= show ? 0 : dimSet && !dimSet.has(i) ? 0.28 : 1
+              const top = Math.max(c.o, c.c), bot = Math.min(c.o, c.c)
+              const yb = Y(top)
+              const bh = Math.max(1.5, Y(bot) - yb)
+              const op = Math.min(1, f * 2.5) * (dimSet && !dimSet.has(i) ? 0.28 : 1) * (p.fade ?? 1)
               return (
                 <g key={i} className={`candle ${up ? 'up' : 'down'}`} style={{ opacity: op }} aria-hidden>
-                  <line x1={x} x2={x} y1={Y(c.h)} y2={Y(c.l)} className="wick" />
+                  {c.h > top && <line x1={x} x2={x} y1={Y(c.h)} y2={yb} className="wick" />}
+                  {c.l < bot && <line x1={x} x2={x} y1={yb + bh} y2={Y(c.l)} className="wick" />}
                   <rect x={x - cw / 2} y={yb} width={cw} height={bh} rx={Math.min(2, cw / 6)} className="body" />
                 </g>
               )
             })}
             {p.marks?.map((m, k) => {
               const c = p.candles[m.i]
-              if (!c || m.i >= show) return null
+              if (!c || m.i >= show - 0.02 || m.op === 0) return null
               const v = m.at === 'high' ? c.h : c.l
               const y = Y(v) + (m.at === 'high' ? -14 : 14)
               const col = COL[m.tone ?? 'gold']
               const tw = m.text.length * 7.6 + 14
               return (
-                <g key={k} className="mark">
+                <g key={k} className="mark" opacity={m.op ?? 1}>
                   <circle cx={X(m.i)} cy={Y(v)} r={m.text ? 3.4 : 5} style={{ fill: col }} />
                   {m.text && <><rect x={X(m.i) - tw / 2} y={y - 10} width={tw} height={20} rx={10}
                     className={`mark-pill ${m.dashed ? 'dashed' : ''}`} style={{ stroke: col }} />
@@ -139,13 +155,27 @@ export function Chart(p: Props) {
               )
             })}
           </g>
+          {p.icons?.map((ic, k) => {
+            if (ic.i >= show - 0.02 || ic.op === 0) return null
+            const x = X(ic.i) + (ic.dx ?? 34), y = Y(ic.price)
+            const tw2 = (ic.text?.length ?? 0) * 7.2 + 12
+            return (
+              <g key={'ic' + k} opacity={ic.op ?? 1}>
+                {ic.kind === 'bull' ? <BullHead x={x} y={y} s={0.8} /> : <BearHead x={x} y={y} s={0.8} />}
+                {ic.text && <>
+                  <rect x={x + 18} y={y - 10} width={tw2} height={20} rx={10} className="mark-pill" style={{ stroke: ic.kind === 'bull' ? 'var(--up)' : 'var(--down)' }} />
+                  <text x={x + 24} y={y + 4.5} className="mark-text" style={{ fill: ic.kind === 'bull' ? 'var(--up)' : 'var(--down)' }}>{ic.text}</text>
+                </>}
+              </g>
+            )
+          })}
           {p.levels?.map((l, k) => {
             const col = COL[l.tone ?? 'gold']
             const y = Y(l.price)
             const tw = l.label.length * 7.2 + 14
             return (
-              <g key={k} className="level">
-                <line x1={padL} x2={padL + pw} y1={y} y2={y} style={{ stroke: col }} strokeDasharray={l.dash === false ? undefined : '6 5'} />
+              <g key={k} className="level" opacity={l.op ?? 1}>
+                <line x1={padL} x2={padL + pw * Math.min(1, (l.op ?? 1) * 1.5)} y1={y} y2={y} style={{ stroke: col }} strokeDasharray={l.dash === false ? undefined : '6 5'} />
                 <rect x={padL + pw - tw - 6} y={y - 21} width={tw} height={18} rx={4} className="level-pill" style={{ stroke: col }} />
                 <text x={padL + pw - tw / 2 - 6} y={y - 8} textAnchor="middle" className="level-text" style={{ fill: col }}>{l.label}</text>
                 <rect x={padL + pw + 2} y={y - 9} width={padR - 4} height={18} rx={3} style={{ fill: col }} />
@@ -173,7 +203,7 @@ export function Chart(p: Props) {
           {p.badge !== false && (
             <text x={padL + pw} y={20} textAnchor="end" className="badge">{t({ vi: 'Dữ liệu giả lập', en: 'Simulated data' })}</text>
           )}
-          {p.future && show < n && (
+          {p.future && show < n && Number.isInteger(show) && (
             <g>
               <rect x={X(show - 0.5)} y={padT - 4} width={Math.max(0, padL + pw - X(show - 0.5))} height={ph + 8} className="future" />
               <text x={(X(show - 0.5) + padL + pw) / 2} y={padT + ph / 2} textAnchor="middle" className="future-text">
@@ -193,8 +223,8 @@ export function CandleLegend() {
   const t = useT()
   return (
     <div className="legend" aria-hidden>
-      <span><i className="sw up" /> {t({ vi: 'Nến tăng: thân rỗng, viền xanh ▲', en: 'Up candle: hollow body, teal ▲' })}</span>
-      <span><i className="sw down" /> {t({ vi: 'Nến giảm: thân đặc, đỏ ▼', en: 'Down candle: solid body, coral ▼' })}</span>
+      <span><i className="sw up" /> {t({ vi: 'Nến tăng ▲ (phe bò thắng phiên): thân viền xanh', en: 'Up candle ▲ (bulls won the session): teal outline' })}</span>
+      <span><i className="sw down" /> {t({ vi: 'Nến giảm ▼ (phe gấu thắng phiên): thân đỏ đặc', en: 'Down candle ▼ (bears won the session): solid coral' })}</span>
     </div>
   )
 }

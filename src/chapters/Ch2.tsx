@@ -5,6 +5,7 @@ import { Chart, type ChartMark } from '../components/Chart'
 import { Block, ChapterHead, Quiz, Seg } from '../components/ui'
 import { pivots, type Candle } from '../lib/candles'
 import * as D from '../data/series'
+import { build, into, lerp, stagger } from '../lib/scroll'
 
 export function dom(cs: Candle[], pad = 0.12) {
   const lo = Math.min(...cs.map((c) => c.l)), hi = Math.max(...cs.map((c) => c.h))
@@ -50,65 +51,79 @@ export function Ch2() {
   )
   const ud = dom(U)
   const steps = [
-    { cap: { vi: 'Lùi ra khỏi một cây nến', en: 'Pulling back from one candle' }, body: <>
-      <h3>{t({ vi: 'Từ một cây nến…', en: 'From one candle…' })}</h3>
-      <p>{t({ vi: 'Một cây nến chỉ cho biết một khoảng thời gian. Cuộn tiếp để lùi ra và xem cả cụm nến.', en: 'One candle covers one period. Keep scrolling to pull back and see the whole group.' })}</p>
+    { cap: { vi: 'Lùi ra xa', en: 'Pulling back' }, body: <>
+      <h3>{t({ vi: 'Lùi ra xa một chút', en: 'Step back a little' })}</h3>
+      <p>{t({ vi: 'Một cây nến chỉ kể chuyện của 1 giờ. Muốn biết phe nào đang mạnh hơn, phải lùi ra nhìn nhiều cây nến liền nhau. Cuộn tiếp.', en: 'One candle only tells the story of one hour. To see which side is stronger, step back and look at many candles in a row. Keep scrolling.' })}</p>
     </> },
-    { cap: { vi: 'Các điểm xoay', en: 'Swing points' }, body: <>
-      <h3>{t({ vi: '…đến những điểm giá quay đầu', en: '…to the places price turns' })}</h3>
-      <p>{t({ vi: 'Nhìn những chấm vàng: đó là chỗ giá lên rồi quay xuống (đỉnh xoay) hoặc xuống rồi quay lên (đáy xoay). Chưa cần tên gọi, chỉ cần thấy hình.', en: 'Look at the gold dots: where price rose then turned down (swing high) or fell then turned up (swing low). No names yet — just see the shape.' })}</p>
+    { cap: { vi: 'Những chỗ giá quay đầu', en: 'Where price turns' }, body: <>
+      <h3>{t({ vi: 'Giá không đi thẳng', en: 'Price doesn’t move in a straight line' })}</h3>
+      <p>{t({ vi: 'Giá đi lên một đoạn, quay xuống, rồi lại đi lên. Nhìn các chấm:', en: 'Price climbs a bit, turns down, then climbs again. Look at the dots:' })}</p>
+      <ul className="facts">
+        <li><b>{t({ vi: 'Đỉnh', en: 'High' })}</b> — {t({ vi: 'chỗ giá lên rồi quay xuống (phe gấu chặn lại).', en: 'where price went up and turned down (bears stopped it).' })}</li>
+        <li><b>{t({ vi: 'Đáy', en: 'Low' })}</b> — {t({ vi: 'chỗ giá xuống rồi quay lên (phe bò đỡ lại).', en: 'where price went down and turned up (bulls caught it).' })}</li>
+      </ul>
     </> },
-    { cap: { vi: 'Gắn nhãn HH, HL', en: 'Labelling HH, HL' }, body: <>
-      <h3>{t({ vi: 'Xu hướng tăng: đỉnh cao dần, đáy cao dần', en: 'Uptrend: higher highs, higher lows' })}</h3>
-      <p>{t({ vi: 'So mỗi đỉnh với đỉnh trước, mỗi đáy với đáy trước.', en: 'Compare each high with the previous high, each low with the previous low.' })}</p>
+    { cap: { vi: 'Đỉnh sau cao hơn đỉnh trước', en: 'Each high above the last' }, body: <>
+      <h3>{t({ vi: 'Đỉnh sau cao hơn, đáy sau cũng cao hơn', en: 'Higher highs, higher lows' })}</h3>
+      <p>{t({ vi: 'So mỗi đỉnh với đỉnh trước nó, mỗi đáy với đáy trước nó. Ở đây cả hai đều cao dần lên: phe bò đang mạnh hơn. Đó là xu hướng tăng.', en: 'Compare each high with the one before, each low with the one before. Here both keep rising: the bulls are stronger. That’s an uptrend.' })}</p>
       <Legend />
     </> },
     { cap: { vi: 'Đỉnh tiềm năng', en: 'Potential high' }, body: <>
       <h3>{t({ vi: 'Giá vừa chững lại — đã là đỉnh chưa?', en: 'Price just paused — is that a high yet?' })}</h3>
-      <p>{t({ vi: 'Lúc này mới chỉ là một đỉnh tiềm năng. Quy tắc trong bài: một cây được nhận diện là đỉnh xoay khi đỉnh của nó cao hơn đỉnh của 2 cây trước và 2 cây sau. Hai cây sau chưa xuất hiện, nên chưa gắn nhãn.', en: 'For now it is only a potential high. Lesson rule: a candle is a swing high when its high is above the highs of the 2 candles before and the 2 after. The 2 after haven’t printed yet, so no label.' })}</p>
+      <p>{t({ vi: 'Chưa chắc. Quy tắc trong bài: một cây chỉ được tính là đỉnh khi 2 cây trước nó và 2 cây sau nó đều thấp hơn. Hai cây sau chưa có, nên chưa gắn nhãn.', en: 'Not yet. Our rule: a candle only counts as a high when the 2 candles before it and the 2 after it are all lower. The 2 after haven’t printed yet, so no label.' })}</p>
     </> },
     { cap: { vi: 'Đỉnh đã được xác nhận', en: 'High confirmed' }, body: <>
-      <h3>{t({ vi: 'Hai cây sau đã đóng — giờ mới gắn nhãn', en: 'Two more candles closed — now it gets a label' })}</h3>
-      <p>{t({ vi: 'Cả hai cây sau đều có đỉnh thấp hơn, nên theo quy tắc của bài, đó là đỉnh xoay: HH. Nhãn luôn đến sau, không đến trước.', en: 'Both following candles have lower highs, so by our rule it is a swing high: HH. Labels always come after the fact, never before.' })}</p>
+      <h3>{t({ vi: 'Đủ 2 cây sau — giờ mới gắn nhãn', en: 'Two more candles — now it gets a label' })}</h3>
+      <p>{t({ vi: 'Hai cây mới đều thấp hơn, nên giờ mới gọi đó là đỉnh: HH (cao hơn đỉnh trước). Nhãn luôn đến sau, không bao giờ đến trước.', en: 'Both new candles are lower, so now we call it a high: HH (above the last high). Labels always come after, never before.' })}</p>
     </> },
     { cap: { vi: 'Tăng, giảm, đi ngang', en: 'Up, down, range' }, body: <>
-      <h3>{t({ vi: 'Ba kiểu cấu trúc cơ bản', en: 'Three basic structures' })}</h3>
+      <h3>{t({ vi: 'Ba kiểu chính', en: 'Three main types' })}</h3>
       <ul className="facts">
-        <li><b className="up-t">{t({ vi: 'Tăng', en: 'Up' })}</b> — {t({ vi: 'các đỉnh cao dần, đáy cao dần: HH, HL.', en: 'rising highs and lows: HH, HL.' })}</li>
-        <li><b className="down-t">{t({ vi: 'Giảm', en: 'Down' })}</b> — {t({ vi: 'các đỉnh thấp dần, đáy thấp dần: LH, LL.', en: 'falling highs and lows: LH, LL.' })}</li>
-        <li><b className="gold-t">{t({ vi: 'Đi ngang', en: 'Range' })}</b> — {t({ vi: 'giá dao động trong một vùng, nhãn lẫn lộn, chưa tạo hướng rõ.', en: 'price swings inside a zone, labels are mixed, no clear direction.' })}</li>
+        <li><b className="up-t">{t({ vi: 'Tăng', en: 'Up' })}</b> — {t({ vi: 'đỉnh và đáy cao dần (HH, HL). Phe bò chiếm ưu thế.', en: 'highs and lows rise (HH, HL). Bulls have the edge.' })}</li>
+        <li><b className="down-t">{t({ vi: 'Giảm', en: 'Down' })}</b> — {t({ vi: 'đỉnh và đáy thấp dần (LH, LL). Phe gấu chiếm ưu thế.', en: 'highs and lows fall (LH, LL). Bears have the edge.' })}</li>
+        <li><b className="gold-t">{t({ vi: 'Đi ngang', en: 'Range' })}</b> — {t({ vi: 'giá qua lại trong một khoảng, nhãn lẫn lộn. Hai phe đang ngang ngửa.', en: 'price goes back and forth in a band, labels are mixed. The two sides are even.' })}</li>
       </ul>
       <div className="row">{trendSeg}</div>
     </> },
-    { cap: { vi: 'Hai khung thời gian', en: 'Two timeframes' }, body: <>
-      <h3>{t({ vi: 'H4 tăng, M15 đang giảm', en: 'H4 up, M15 falling' })}</h3>
-      <p>{t({ vi: 'Hai biểu đồ được tạo từ cùng một chuỗi giá: mỗi nến H4 (4 giờ) gộp từ 16 nến M15 (15 phút). Trên H4 vẫn là xu hướng tăng; hai nến H4 cuối là một nhịp điều chỉnh. Phóng vào M15, nhịp điều chỉnh đó hiện ra là LH, LL.', en: 'Both charts come from the same price series: each H4 (4-hour) candle combines 16 M15 (15-minute) candles. H4 is still an uptrend; its last two candles are a pullback. Zoom into M15 and that pullback shows up as LH, LL.' })}</p>
-      <p className="note">{t({ vi: 'Cách dùng: chọn một khung để đọc bối cảnh (ví dụ H4) và một khung để quan sát chi tiết (ví dụ M15), rồi giữ nguyên cách dùng đó trong suốt một phân tích.', en: 'How to use it: pick one timeframe for context (e.g. H4) and one for detail (e.g. M15), and keep that split for the whole analysis.' })}</p>
+    { cap: { vi: 'Nhìn xa và nhìn gần', en: 'Zoomed out and zoomed in' }, body: <>
+      <h3>{t({ vi: 'Nhìn xa thì tăng, nhìn gần thì giảm?', en: 'Up from afar, down up close?' })}</h3>
+      <p>{t({ vi: 'Cùng một giá. Xem bằng nến 4 giờ (H4) thì đang tăng. Phóng to xem bằng nến 15 phút (M15) thì thấy một đoạn đang giảm. Không mâu thuẫn: đó là một đoạn nghỉ nhỏ nằm trong xu hướng tăng lớn.', en: 'Same price. On 4-hour candles (H4) it’s rising. Zoom in to 15-minute candles (M15) and you see a falling stretch. No contradiction: it’s a small pause inside a bigger uptrend.' })}</p>
+      <p className="note">{t({ vi: 'Mẹo: dùng một khung để nhìn bức tranh lớn (ví dụ H4), một khung để xem chi tiết (ví dụ M15), và giữ nguyên như vậy suốt một lần phân tích. Hai biểu đồ ở đây được tạo từ cùng một chuỗi giá: mỗi nến H4 gộp 16 nến M15.', en: 'Tip: use one timeframe for the big picture (e.g. H4) and one for detail (e.g. M15), and keep that for the whole analysis. Both charts here come from the same prices: each H4 candle combines 16 M15 candles.' })}</p>
     </> },
   ]
 
-  const stage = (s: number) => {
+  const stage = (s: number, pos: number) => {
     if (s === 6) {
       const h4 = D.H4, m = D.M15.slice(-D.M15_VIEW)
+      const k = build(pos, 6)
       return (
-        <div className="stack2">
-          <Chart label="H4" candles={h4} {...dom(h4)} title={t({ vi: 'H4 — bối cảnh', en: 'H4 — context' })} marks={swings(h4)}
+        <div className="stack2 scene-in" key="mtf">
+          <Chart label="H4" candles={h4} {...dom(h4)} title={t({ vi: 'H4 — bức tranh lớn', en: 'H4 — big picture' })} marks={swings(h4)}
             spans={[{ from: h4.length - 2, to: h4.length - 1, text: 'M15 ↓' }]} />
-          <Chart label="M15" candles={m} {...dom(m)} title={t({ vi: 'M15 — chi tiết (2 nến H4 cuối)', en: 'M15 — detail (last 2 H4 candles)' })} marks={swings(m)} />
+          <Chart label="M15" candles={m} show={4 + (m.length - 4) * Math.min(1, k * 1.3)} slots={m.length} tween={false} {...dom(m)}
+            title={t({ vi: 'M15 — chi tiết (2 nến H4 cuối)', en: 'M15 — detail (last 2 H4 candles)' })} marks={swings(m)} />
         </div>
       )
     }
-    if (s === 5) return <Chart label={t({ vi: 'Cấu trúc giá', en: 'Price structure' })} candles={trendData} {...dom(trendData)} marks={swings(trendData)}
-      title={{ up: t({ vi: 'Xu hướng tăng', en: 'Uptrend' }), down: t({ vi: 'Xu hướng giảm', en: 'Downtrend' }), range: t({ vi: 'Đi ngang', en: 'Range' }) }[trend]} />
-    const show = s === 3 ? D.UPTREND_UNCONFIRMED : U.length
-    const marks: ChartMark[] = s === 0 ? [] : s === 1 ? swings(U, show, false) : swings(U, show)
-    if (s === 3) marks.push({ i: show - 1, at: 'high', text: t({ vi: 'đỉnh tiềm năng?', en: 'potential high?' }), tone: 'muted', dashed: true })
-    const zoom = s === 0
+    if (s === 5) return <div className="layer scene-in" key={'tr' + trend}><Chart label={t({ vi: 'Cấu trúc giá', en: 'Price structure' })} candles={trendData} {...dom(trendData)} marks={swings(trendData)}
+      title={{ up: t({ vi: 'Xu hướng tăng — phe bò mạnh hơn', en: 'Uptrend — bulls stronger' }), down: t({ vi: 'Xu hướng giảm — phe gấu mạnh hơn', en: 'Downtrend — bears stronger' }), range: t({ vi: 'Đi ngang — hai phe ngang ngửa', en: 'Range — sides are even' }) }[trend]} /></div>
+    const U0 = D.UPTREND_UNCONFIRMED
+    const grow = into(pos, 4)
+    const show = U0 + 2 * grow
+    const z = into(pos, 1)
+    const all = swings(U, Math.floor(show + 0.001))
+    const dots = swings(U, U0, false)
+    const b1 = build(pos, 1), b2 = build(pos, 2)
+    let marks: ChartMark[] = []
+    if (s === 1) marks = dots.map((m, k) => ({ ...m, op: stagger(b1, k, dots.length, 0, 0.85) }))
+    else if (s === 2) marks = all.map((m, k) => ({ ...m, op: stagger(b2, k, all.length, 0, 0.85) }))
+    else if (s >= 3) marks = all.map((m) => ({ ...m }))
+    if (s === 3 || (s === 4 && grow < 1)) marks.push({ i: U0 - 1, at: 'high', text: t({ vi: 'đỉnh tiềm năng?', en: 'potential high?' }), tone: 'muted', dashed: true, op: 1 - grow })
     return (
-      <Chart label={t({ vi: 'Xu hướng tăng', en: 'Uptrend' })} candles={U} show={show} slots={U.length}
-        xFrom={zoom ? 9.3 : undefined} xTo={zoom ? 10.7 : undefined}
-        y0={zoom ? 104 : ud.y0} y1={zoom ? 109 : ud.y1} marks={marks} dim={zoom ? [10] : undefined}
-        hls={s === 4 ? [{ i: 24, mode: 'range', text: '' }, { i: 25, mode: 'range', tone: 'muted' }, { i: 26, mode: 'range', tone: 'muted' }] : s === 3 ? [{ i: 24, mode: 'range', tone: 'muted' }] : []}
+      <Chart label={t({ vi: 'Xu hướng tăng', en: 'Uptrend' })} candles={U} show={s >= 3 ? show : U0} slots={U.length} tween={false}
+        xFrom={lerp(9.3, -0.6, z)} xTo={lerp(10.7, U.length - 0.4, z)}
+        y0={lerp(104, ud.y0, z)} y1={lerp(109, ud.y1, z)} marks={marks}
+        hls={s >= 3 ? [{ i: U0 - 1, mode: 'range', tone: grow >= 1 ? 'gold' : 'muted' }] : []}
         title={s >= 2 ? t({ vi: 'Xu hướng tăng · quy tắc: 2 nến mỗi bên', en: 'Uptrend · rule: 2 candles each side' }) : undefined} />
     )
   }

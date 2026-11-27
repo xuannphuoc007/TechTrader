@@ -1,57 +1,86 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useMedia } from '../lib/motion'
+import { useMedia, useReducedMotion } from '../lib/motion'
 import { useT, type TS } from '../lib/i18n'
+import { W } from '../lib/scroll'
 
 export type Step = { body: ReactNode; cap: TS }
 
+/** A step's card becomes active when the step's top passes this line. */
 export const triggerLine = () => window.innerHeight * (window.innerWidth < 900 ? 0.8 : 0.6)
-/** Where a step's top is placed when navigating to it (above the trigger line, so it is active). */
-export const stepAlign = () => (window.innerWidth < 900 ? window.innerHeight * 0.5 + 70 : 110)
+/** Where a step's top is placed when navigating to it: the step is active and its build is complete. */
+export const stepTop = (el: HTMLElement) => triggerLine() - (1 - W) * el.offsetHeight + 4
 
-/** Pinned stage + scrolling steps. The active step is derived from scroll position, so scrolling back restores state. */
+/**
+ * Pinned stage + scrolling steps. The stage receives a continuous position
+ * (`pos` = step + progress), smoothed for inertia, so every visual is a pure
+ * function of scroll and reverses exactly when scrolling back up.
+ */
 export function Scrolly({ steps, stage, tools, label }: {
   steps: Step[]
-  stage: (step: number) => ReactNode
+  stage: (step: number, pos: number) => ReactNode
   tools?: (step: number) => ReactNode
   label: string
 }) {
   const t = useT()
+  const reduce = useReducedMotion()
   const [active, setActive] = useState(0)
+  const [pos, setPos] = useState(0)
   const [fs, setFs] = useState(false)
   const refs = useRef<(HTMLDivElement | null)[]>([])
   const stageRef = useRef<HTMLDivElement>(null)
   const fsRef = useRef(false)
+  const posRef = useRef({ cur: 0, target: 0 })
   const mobile = useMedia('(max-width: 899px)')
+  const n = steps.length
 
   useEffect(() => {
     let raf = 0
-    const calc = () => {
-      raf = 0
+    let visible = true
+    const measure = () => {
       if (fsRef.current) return
       const line = triggerLine()
-      let a = 0
-      refs.current.forEach((el, i) => { if (el && el.getBoundingClientRect().top < line) a = i })
-      setActive(a)
+      const tops = refs.current.map((el) => (el ? el.getBoundingClientRect().top : 1e9))
+      let i = -1
+      tops.forEach((top, k) => { if (top < line) i = k })
+      let target = 0
+      if (i >= 0) {
+        const h = refs.current[i]!.offsetHeight
+        target = i + Math.min(0.9999, (line - tops[i]) / h)
+      }
+      posRef.current.target = Math.min(n - 1 + 0.9999, target)
+      setActive(Math.max(0, i))
+      const box = stageRef.current?.getBoundingClientRect()
+      visible = !box || (box.bottom > -200 && box.top < innerHeight + 200)
     }
-    const on = () => { if (!raf) raf = requestAnimationFrame(calc) }
-    calc()
+    const tick = () => {
+      raf = 0
+      const p = posRef.current
+      const d = p.target - p.cur
+      p.cur = reduce || Math.abs(d) < 0.0015 ? p.target : p.cur + d * 0.16
+      if (visible) setPos(p.cur)
+      if (p.cur !== p.target) raf = requestAnimationFrame(tick)
+    }
+    const on = () => { measure(); if (!raf) raf = requestAnimationFrame(tick) }
+    on()
     addEventListener('scroll', on, { passive: true })
     addEventListener('resize', on)
     return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf) }
-  }, [mobile])
+  }, [mobile, n, reduce])
 
   const scrollToStep = useCallback((i: number) => {
     const el = refs.current[i]
     if (!el) return
-    const y = el.getBoundingClientRect().top + scrollY - stepAlign()
-    scrollTo({ top: y, behavior: 'auto' })
+    scrollTo({ top: el.getBoundingClientRect().top + scrollY - stepTop(el), behavior: 'auto' })
   }, [])
 
+  const activeRef = useRef(active)
+  activeRef.current = active
   const go = useCallback((i: number) => {
-    const n = Math.max(0, Math.min(steps.length - 1, i))
-    setActive(n)
-    if (!fsRef.current) scrollToStep(n)
-  }, [steps.length, scrollToStep])
+    const k = Math.max(0, Math.min(n - 1, i))
+    setActive(k)
+    if (fsRef.current) { const p = k + 1 - W - 0.001; posRef.current = { cur: p, target: p }; setPos(p) }
+    else scrollToStep(k)
+  }, [n, scrollToStep])
 
   const exitFs = useCallback(() => {
     fsRef.current = false
@@ -59,13 +88,12 @@ export function Scrolly({ steps, stage, tools, label }: {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
     requestAnimationFrame(() => scrollToStep(activeRef.current))
   }, [scrollToStep])
-  const activeRef = useRef(active)
-  activeRef.current = active
 
   const enterFs = async () => {
     fsRef.current = true
     setFs(true)
-    try { await stageRef.current?.requestFullscreen?.() } catch { /* pseudo fullscreen via CSS */ }
+    go(activeRef.current)
+    try { await stageRef.current?.requestFullscreen?.() } catch { /* CSS pseudo fullscreen */ }
   }
 
   useEffect(() => {
@@ -95,12 +123,12 @@ export function Scrolly({ steps, stage, tools, label }: {
               {fs ? t({ vi: '✕ Thoát toàn màn hình', en: '✕ Exit full screen' }) : t({ vi: '⛶ Toàn màn hình', en: '⛶ Full screen' })}
             </button>
           </div>
-          <div className="stage-body">{stage(active)}</div>
+          <div className="stage-body">{stage(active, Math.max(0, pos))}</div>
           {fs && (
             <div className="fs-bar" aria-live="polite">
               <button className="btn sm" onClick={() => go(active - 1)} disabled={active === 0}>← {t({ vi: 'Trước', en: 'Prev' })}</button>
-              <div className="fs-cap"><b>{active + 1}/{steps.length}</b> {t(steps[active].cap)}</div>
-              <button className="btn sm" onClick={() => go(active + 1)} disabled={active === steps.length - 1}>{t({ vi: 'Tiếp', en: 'Next' })} →</button>
+              <div className="fs-cap"><b>{active + 1}/{n}</b> {t(steps[active].cap)}</div>
+              <button className="btn sm" onClick={() => go(active + 1)} disabled={active === n - 1}>{t({ vi: 'Tiếp', en: 'Next' })} →</button>
             </div>
           )}
           <div className="dots" aria-hidden>{steps.map((_, i) => <i key={i} className={i === active ? 'on' : ''} />)}</div>

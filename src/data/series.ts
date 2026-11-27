@@ -8,6 +8,8 @@ export const RES: Zone = { lo: 110, hi: 112 }
 /* ---------- Chapter 1: the single candle ---------- */
 export const OHLC_BULL = C(100, 108, 96, 105)
 export const OHLC_BEAR = C(105, 108, 96, 100)
+/** Bulls vs bears: bears pull price down first, bulls push it to the high, bears push it back a little before the close. */
+export const FIGHT_PATH = [100, 98.4, 96, 98, 101.5, 104, 108, 106.5, 105]
 /** Two intrabar paths that produce the same OHLC (100/108/96/105). */
 export const PATH_HIGH_FIRST = [100, 102.5, 105, 108, 106, 103, 99.5, 96, 98.5, 101, 103.5, 105]
 export const PATH_LOW_FIRST = [100, 98.5, 96, 97.5, 100.5, 103, 106, 108, 106.5, 104, 103.5, 105]

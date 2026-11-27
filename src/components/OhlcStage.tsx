@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Candle } from '../lib/candles'
-import { useReducedMotion, useSize, useTween } from '../lib/motion'
+import { useSize } from '../lib/motion'
+import { BullHead, BearHead } from './Mascots'
 import { useSettings } from '../lib/settings'
 import { useFmt, useT } from '../lib/i18n'
 import { createCandleScene, mapping, type CandleScene, type Part } from '../three/candleScene'
@@ -9,19 +10,15 @@ export type OhlcFocus = 'none' | 'O' | 'H' | 'L' | 'C' | 'parts' | 'color'
 const ORDER: OhlcFocus[] = ['O', 'H', 'L', 'C']
 
 /** Close-up of one candle. 3D (orthographic, rotated only around the vertical axis so heights stay exact) or 2D fallback. */
-export function OhlcStage({ candle, focus, view }: { candle: Candle; focus: OhlcFocus; view: { camY: number; zoom: number } }) {
+export function OhlcStage({ candle, focus, view, rot, op = 1 }: { candle: Candle; focus: OhlcFocus; view: { camY: number; zoom: number }; rot: number; op?: number }) {
   const t = useT()
   const fmt = useFmt()
   const { use3d, markSlow } = useSettings()
-  const reduce = useReducedMotion()
   const [ref, { w, h }] = useSize<HTMLDivElement>()
   const canvas = useRef<HTMLCanvasElement>(null)
   const scene = useRef<CandleScene | null>(null)
   const [ready, setReady] = useState(false)
-  const v = useTween(view, 700)
-  const sway = focus === 'none' && !reduce
-  const live = useRef({ v, w, h, sway })
-  live.current = { v, w, h, sway }
+  const v = view
 
   useEffect(() => {
     if (!use3d || !canvas.current) return
@@ -43,24 +40,17 @@ export function OhlcStage({ candle, focus, view }: { candle: Candle; focus: Ohlc
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, candle, focus])
 
-  // Render loop: continuous only while swaying, otherwise on change.
+  // Render whenever the scroll-driven view changes; flag slow devices.
+  const perf = useRef({ n: 0, total: 0 })
   useEffect(() => {
     const s = scene.current
-    if (!s) return
-    let raf = 0
-    let frames = 0
-    let t0 = performance.now()
-    const loop = (now: number) => {
-      const L = live.current
-      const rot = 0.55 + (L.sway ? Math.sin(now / 1400) * 0.32 : 0)
-      s.render({ ...L.v, rot }, L.w, L.h)
-      frames++
-      if (frames === 45) { if ((now - t0) / 45 > 55) markSlow(); t0 = now }
-      if (L.sway) raf = requestAnimationFrame(loop)
-    }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [ready, sway, v, w, h, candle, focus, markSlow])
+    if (!s || !w) return
+    const t0 = performance.now()
+    s.render({ ...v, rot }, w, h)
+    const P = perf.current
+    P.n++; P.total += performance.now() - t0
+    if (P.n === 40) { if (P.total / 40 > 45) markSlow(); P.n = 0; P.total = 0 }
+  }, [ready, v.camY, v.zoom, rot, w, h, candle, focus, markSlow]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const m = mapping(v, w, h)
   const up = candle.c >= candle.o
@@ -80,7 +70,7 @@ export function OhlcStage({ candle, focus, view }: { candle: Candle; focus: Ohlc
   const top = Math.max(candle.o, candle.c), bot = Math.min(candle.o, candle.c)
 
   return (
-    <div ref={ref} className="ohlc">
+    <div ref={ref} className="ohlc" style={{ opacity: op }}>
       {use3d && <canvas ref={canvas} className="ohlc-canvas" aria-hidden />}
       {w > 0 && (
         <svg width={w} height={h} className="ohlc-svg" role="img"
@@ -101,7 +91,7 @@ export function OhlcStage({ candle, focus, view }: { candle: Candle; focus: Ohlc
               <line x1={cx} x2={cx} y1={m.y(candle.h)} y2={m.y(top)} stroke={col} strokeWidth={Math.max(3, 0.22 * m.s)} opacity={hl && !hl.includes('upper') ? 0.25 : 1} />
               <line x1={cx} x2={cx} y1={m.y(bot)} y2={m.y(candle.l)} stroke={col} strokeWidth={Math.max(3, 0.22 * m.s)} opacity={hl && !hl.includes('lower') ? 0.25 : 1} />
               <rect x={cx - bw / 2} width={bw} y={m.y(top)} height={m.y(bot) - m.y(top)} rx={4}
-                fill={up ? 'rgba(46,211,183,.22)' : 'var(--down)'} stroke={col} strokeWidth={3} opacity={hl && !hl.includes('body') ? 0.25 : 1} />
+                fill={up ? '#123a35' : 'var(--down)'} stroke={col} strokeWidth={3} opacity={hl && !hl.includes('body') ? 0.25 : 1} />
             </g>
           )}
           {use3d && !ready && <text x={cx} y={h / 2} textAnchor="middle" className="axis">…</text>}
@@ -119,6 +109,13 @@ export function OhlcStage({ candle, focus, view }: { candle: Candle; focus: Ohlc
               </g>
             )
           })}
+          {(focus === 'H' || focus === 'L' || focus === 'color') && (() => {
+            const mx = (cx + bw / 2 + labelX) / 2
+            return <>
+              {(focus === 'H' || focus === 'color') && shown('H') && <BullHead x={mx} y={m.y(candle.h) - 2} s={0.9} glow={focus === 'H'} />}
+              {(focus === 'L' || focus === 'color') && shown('L') && <BearHead x={mx} y={m.y(candle.l) + 2} s={0.9} glow={focus === 'L'} />}
+            </>
+          })()}
           {focus === 'parts' && (
             <g className="brackets">
               {[
@@ -139,10 +136,11 @@ export function OhlcStage({ candle, focus, view }: { candle: Candle; focus: Ohlc
           )}
           {focus === 'color' && (
             <g>
-              <rect x={14} y={14} width={Math.min(w - 80, 330)} height={40} rx={10} className="rule-pill" style={{ stroke: col }} />
-              <text x={30} y={40} className="rule-text" style={{ fill: col }}>
-                {up ? t({ vi: `▲ Nến tăng: C ${fmt(candle.c)} > O ${fmt(candle.o)}`, en: `▲ Up candle: C ${fmt(candle.c)} > O ${fmt(candle.o)}` })
-                  : t({ vi: `▼ Nến giảm: C ${fmt(candle.c)} < O ${fmt(candle.o)}`, en: `▼ Down candle: C ${fmt(candle.c)} < O ${fmt(candle.o)}` })}
+              <rect x={14} y={10} width={Math.min(w - 70, 360)} height={50} rx={12} className="rule-pill" style={{ stroke: col }} />
+              {up ? <BullHead x={40} y={35} s={0.75} glow /> : <BearHead x={40} y={35} s={0.75} glow />}
+              <text x={66} y={41} className="rule-text" style={{ fill: col }}>
+                {up ? t({ vi: `Phe bò thắng: đóng ${fmt(candle.c)} > mở ${fmt(candle.o)}`, en: `Bulls win: close ${fmt(candle.c)} > open ${fmt(candle.o)}` })
+                  : t({ vi: `Phe gấu thắng: đóng ${fmt(candle.c)} < mở ${fmt(candle.o)}`, en: `Bears win: close ${fmt(candle.c)} < open ${fmt(candle.o)}` })}
               </text>
             </g>
           )}

@@ -19,17 +19,17 @@ export async function createCandleScene(canvas: HTMLCanvasElement) {
   rim.position.set(-7, 2, -5)
   scene.add(rim)
 
-  const UP = new THREE.Color('#2ED3B7'), DOWN = new THREE.Color('#FF6F61'), GOLD = new THREE.Color('#F0B90B')
+  const UP = new THREE.Color('#2ED3B7'), DOWN = new THREE.Color('#FF6F61')
   const group = new THREE.Group()
   scene.add(group)
   const box = new THREE.BoxGeometry(1, 1, 1)
-  const mk = () => new THREE.MeshStandardMaterial({ color: UP, roughness: 0.35, metalness: 0.15, transparent: true })
+  const mk = () => new THREE.MeshStandardMaterial({ color: UP, roughness: 0.35, metalness: 0.15 })
+  const UP_BODY = new THREE.Color('#2ED3B7'), BG = new THREE.Color('#0b0d10')
   const parts: Record<Part, { mesh: InstanceType<typeof THREE.Mesh>; mat: InstanceType<typeof THREE.MeshStandardMaterial>; edge: InstanceType<typeof THREE.LineSegments> }> = {} as never
   for (const p of ['body', 'upper', 'lower'] as Part[]) {
     const mat = mk()
     const mesh = new THREE.Mesh(box, mat)
     const edge = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: UP, transparent: true }))
-    mesh.add(edge)
     group.add(mesh)
     parts[p] = { mesh, mat, edge }
   }
@@ -48,7 +48,6 @@ export async function createCandleScene(canvas: HTMLCanvasElement) {
     set('lower', c.l, bot, 0.22)
     for (const p of Object.values(parts)) {
       const col = isUp ? UP : DOWN
-      p.mat.color.copy(col)
       ;(p.edge.material as InstanceType<typeof THREE.LineBasicMaterial>).color.copy(col)
     }
   }
@@ -57,11 +56,11 @@ export async function createCandleScene(canvas: HTMLCanvasElement) {
     for (const [name, p] of Object.entries(parts) as [Part, (typeof parts)[Part]][]) {
       const on = !h || h.includes(name)
       const lit = !!h && h.includes(name)
-      const bodyHollow = name === 'body' && isUp
-      p.mat.opacity = on ? (bodyHollow ? 0.38 : 1) : 0.18
-      p.mat.emissive.copy(lit ? GOLD : new THREE.Color(0x000000))
-      p.mat.emissiveIntensity = lit ? 0.35 : 0
-      ;(p.edge.material as InstanceType<typeof THREE.LineBasicMaterial>).opacity = on ? 1 : 0.25
+      const base = (name === 'body' && isUp ? UP_BODY : isUp ? UP : DOWN).clone()
+      p.mat.color.copy(on ? base : base.lerp(BG, 0.7))
+      p.mat.emissive.copy(lit ? base : new THREE.Color(0x000000))
+      p.mat.emissiveIntensity = lit ? 0.3 : 0
+      ;(p.edge.material as InstanceType<typeof THREE.LineBasicMaterial>).opacity = on ? 1 : 0.3
     }
   }
 

@@ -59,14 +59,14 @@ export function Ch7() {
           <h4>4</h4>
           <Quiz q={{ vi: 'Câu nào là dữ kiện (không phải suy đoán)?', en: 'Which statement is a fact (not a guess)?' }} onAnswer={ans(4)} opts={[
             { text: { vi: 'Nến vừa đóng ở 100,6, phía trên vùng hỗ trợ 98–100.', en: 'The candle just closed at 100.6, above support 98–100.' }, ok: true, fb: { vi: 'Đây là điều có thể kiểm tra trực tiếp trên biểu đồ.', en: 'You can check this directly on the chart.' } },
-            { text: { vi: 'Bên bán đã cạn lực.', en: 'Sellers are exhausted.' }, fb: { vi: 'Biểu đồ không cho thấy “lực” của ai đã cạn. Đây là suy diễn.', en: 'The chart doesn’t show anyone’s “strength” running out. That’s inference.' } },
+            { text: { vi: 'Phe gấu đã hết sức.', en: 'The bears are exhausted.' }, fb: { vi: 'Biểu đồ không cho thấy phe nào “hết sức”. Đây là đoán.', en: 'The chart doesn’t show anyone running out of strength. That’s a guess.' } },
             { text: { vi: 'Giá sẽ hồi lên 110.', en: 'Price will bounce to 110.' }, fb: { vi: 'Đây là dự đoán về tương lai.', en: 'That’s a forecast.' } },
             { text: { vi: 'Cá mập đang gom hàng.', en: 'Whales are accumulating.' }, fb: { vi: 'Không có gì trên biểu đồ nến cho biết ai đang mua.', en: 'Nothing on a candle chart shows who is buying.' } },
           ]} />
         </div>
         <div className="fq">
           <h4>5</h4>
-          <Quiz q={{ vi: 'Bạn đã có điểm vô hiệu hợp lý, nhưng giá hiện tại khiến khoảng dừng quá rộng so với mức rủi ro dự kiến. Nên làm gì?', en: 'You have a sensible invalidation point, but the current price makes the stop too wide for your planned risk. What should you do?' }} onAnswer={ans(5)} opts={[
+          <Quiz q={{ vi: 'Bạn đã có chỗ báo sai hợp lý, nhưng giá bây giờ cách chỗ đó quá xa, nên nếu sai sẽ mất nhiều hơn mức bạn định. Nên làm gì?', en: 'You have a sensible invalidation point, but the current price makes the stop too wide for your planned risk. What should you do?' }} onAnswer={ans(5)} opts={[
             { text: { vi: 'Tính lại quy mô theo khoảng dừng thật; nếu quy mô quá nhỏ hoặc không còn hợp kế hoạch thì đứng ngoài.', en: 'Recalculate size from the real stop distance; if size gets too small or no longer fits the plan, stay out.' }, ok: true, fb: { vi: 'Điểm dừng giữ nguyên ở nơi ý tưởng sai; thứ thay đổi là quy mô — hoặc quyết định không vào.', en: 'The stop stays where the idea is wrong; what changes is size — or the decision not to enter.' } },
             { text: { vi: 'Kéo điểm dừng lại gần cho vừa mức rủi ro.', en: 'Move the stop closer so it fits the risk.' }, fb: { vi: 'Khi đó điểm dừng không còn gắn với nơi ý tưởng mất hiệu lực.', en: 'Then the stop no longer marks where the idea is invalidated.' } },
             { text: { vi: 'Giữ quy mô cũ, chấp nhận rủi ro lớn hơn kế hoạch.', en: 'Keep the original size and accept more risk than planned.' }, fb: { vi: 'Như vậy là phá kế hoạch rủi ro đã viết trước.', en: 'That breaks the risk plan you wrote in advance.' } },
@@ -82,7 +82,7 @@ export function Ch7() {
           <li>{t({ vi: 'Giá đang ở đâu?', en: 'Where is price?' })}</li>
           <li>{t({ vi: 'Cấu trúc trên khung mình đang đọc là gì?', en: 'What is the structure on the timeframe I’m reading?' })}</li>
           <li>{t({ vi: 'Nến vừa đóng cho mình biết điều gì?', en: 'What does the candle that just closed tell me?' })}</li>
-          <li>{t({ vi: 'Điều kiện nào xác nhận hoặc vô hiệu ý tưởng?', en: 'Which condition confirms or invalidates the idea?' })}</li>
+          <li>{t({ vi: 'Điều gì phải xảy ra để mình vào, và điều gì cho thấy mình sai?', en: 'Which condition confirms or invalidates the idea?' })}</li>
           <li>{t({ vi: 'Mức rủi ro và khoảng trống tới vùng đối diện có phù hợp với kế hoạch?', en: 'Do the risk and the room to the opposite zone fit the plan?' })}</li>
           <li>{t({ vi: 'Nếu chưa rõ, mình sẽ chờ điều gì?', en: 'If it’s unclear, what am I waiting for?' })}</li>
         </ol>

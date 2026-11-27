@@ -1,20 +1,37 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Candle } from '../lib/candles'
-import { useInView, useReducedMotion } from '../lib/motion'
+import { useReducedMotion } from '../lib/motion'
 import { useT } from '../lib/i18n'
 
-/** Progress 0..1 that plays over `ms`, can be paused, scrubbed and restarted. Auto-starts when in view (unless reduced motion). */
+/**
+ * Progress 0..1. By default it follows scroll (the candle forms as you scroll the block into view,
+ * and un-forms when scrolling back). Play / pause / scrub switch to manual control.
+ */
 export function usePlayer(ms = 5000) {
   const reduce = useReducedMotion()
   const [p, setP] = useState(reduce ? 1 : 0)
   const [playing, setPlaying] = useState(false)
-  const [ref, inView] = useInView<HTMLDivElement>('-15% 0px')
-  const started = useRef(false)
+  const [manual, setManual] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
   const pr = useRef(p)
   pr.current = p
   useEffect(() => {
-    if (inView && !started.current && !reduce) { started.current = true; setP(0); setPlaying(true) }
-  }, [inView, reduce])
+    if (manual) return
+    if (reduce) { setP(1); return }
+    let raf = 0
+    const run = () => {
+      raf = 0
+      const el = ref.current
+      if (!el) return
+      const r = el.getBoundingClientRect()
+      const vh = innerHeight
+      setP(Math.max(0, Math.min(1, (vh * 0.85 - r.top) / (vh * 0.6))))
+    }
+    const on = () => { if (!raf) raf = requestAnimationFrame(run) }
+    run()
+    addEventListener('scroll', on, { passive: true })
+    return () => { removeEventListener('scroll', on); cancelAnimationFrame(raf) }
+  }, [manual, reduce])
   useEffect(() => {
     if (!playing) return
     let raf = 0
@@ -30,10 +47,11 @@ export function usePlayer(ms = 5000) {
     return () => cancelAnimationFrame(raf)
   }, [playing, ms])
   return {
-    ref, p, playing,
-    toggle: () => { if (pr.current >= 1) setP(0); setPlaying((x) => !x) },
-    restart: () => { setP(0); setPlaying(true) },
-    scrub: (v: number) => { setPlaying(false); setP(v) },
+    ref, p, playing, manual,
+    toggle: () => { setManual(true); if (pr.current >= 1) setP(0); setPlaying((x) => !x) },
+    restart: () => { setManual(true); setP(0); setPlaying(true) },
+    scrub: (v: number) => { setManual(true); setPlaying(false); setP(v) },
+    follow: () => { setPlaying(false); setManual(false) },
   }
 }
 
@@ -47,6 +65,7 @@ export function PlayerControls({ pl, label }: { pl: ReturnType<typeof usePlayer>
       <button className="btn sm ghost" onClick={pl.restart}>↺ {t({ vi: 'Từ đầu', en: 'Restart' })}</button>
       <input type="range" min={0} max={1000} value={Math.round(pl.p * 1000)} aria-label={label}
         onChange={(e) => pl.scrub(Number(e.target.value) / 1000)} />
+      {pl.manual && <button className="btn sm ghost" onClick={pl.follow}>↕ {t({ vi: 'Chạy theo cuộn', en: 'Follow scroll' })}</button>}
     </div>
   )
 }

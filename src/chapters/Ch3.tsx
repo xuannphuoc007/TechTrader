@@ -4,13 +4,14 @@ import { Scrolly } from '../components/Scrolly'
 import { Chart, type ChartHL, type ChartZone } from '../components/Chart'
 import { Block, ChapterHead, Obs, Quiz, Scn, Seg } from '../components/ui'
 import * as D from '../data/series'
+import { build, into } from '../lib/scroll'
 
 export function useZones() {
   const t = useT()
   const fmt = useFmt()
   return {
-    sup: (glow = false): ChartZone => ({ ...D.SUP, glow, label: t({ vi: `Hỗ trợ ${fmt(D.SUP.lo)}–${fmt(D.SUP.hi)}`, en: `Support ${fmt(D.SUP.lo)}–${fmt(D.SUP.hi)}` }) }),
-    res: (glow = false): ChartZone => ({ ...D.RES, glow, label: t({ vi: `Kháng cự ${fmt(D.RES.lo)}–${fmt(D.RES.hi)}`, en: `Resistance ${fmt(D.RES.lo)}–${fmt(D.RES.hi)}` }) }),
+    sup: (glow = false, grow = 1): ChartZone => ({ ...D.SUP, glow, grow, icon: 'bull', label: t({ vi: `Hỗ trợ ${fmt(D.SUP.lo)}–${fmt(D.SUP.hi)} · phe bò đỡ giá`, en: `Support ${fmt(D.SUP.lo)}–${fmt(D.SUP.hi)} · bulls defend` }) }),
+    res: (glow = false, grow = 1): ChartZone => ({ ...D.RES, glow, grow, icon: 'bear', label: t({ vi: `Kháng cự ${fmt(D.RES.lo)}–${fmt(D.RES.hi)} · phe gấu chặn giá`, en: `Resistance ${fmt(D.RES.lo)}–${fmt(D.RES.hi)} · bears defend` }) }),
   }
 }
 
@@ -27,55 +28,63 @@ export function Ch3() {
   )
   const steps = [
     { cap: { vi: 'Biểu đồ gốc', en: 'The raw chart' }, body: <>
-      <h3>{t({ vi: 'Giá đi lên đi xuống trong một khoảng', en: 'Price moving up and down within a band' })}</h3>
-      <p>{t({ vi: 'Trước khi vẽ gì, hãy nhìn: giá nhiều lần quay đầu ở gần cùng hai khu vực.', en: 'Before drawing anything, look: price keeps turning near the same two areas.' })}</p>
+      <h3>{t({ vi: 'Giá đi qua đi lại', en: 'Price going back and forth' })}</h3>
+      <p>{t({ vi: 'Cuộn xuống để vẽ biểu đồ. Để ý: giá hay quay đầu ở gần hai khu vực giống nhau — một ở trên, một ở dưới.', en: 'Scroll to draw the chart. Notice: price keeps turning near the same two areas — one above, one below.' })}</p>
     </> },
-    { cap: { vi: 'Vùng, không phải đường', en: 'Zones, not lines' }, body: <>
-      <h3>{t({ vi: 'Hỗ trợ và kháng cự là vùng giá', en: 'Support and resistance are zones' })}</h3>
-      <p>{t({ vi: 'Hỗ trợ (support) là vùng bên dưới, nơi giá từng dừng giảm. Kháng cự (resistance) là vùng bên trên, nơi giá từng dừng tăng.', en: 'Support is a zone below, where price has stopped falling before. Resistance is a zone above, where price has stopped rising.' })}</p>
-      <p>{t({ vi: 'Giá không quay đầu đúng một con số, nên ta vẽ một dải có hai mép cụ thể: hỗ trợ 98–100, kháng cự 110–112. Bật/tắt vùng để đối chiếu với biểu đồ gốc.', en: 'Price doesn’t turn at one exact number, so we draw a band with two edges: support 98–100, resistance 110–112. Toggle the zones to compare with the raw chart.' })}</p>
+    { cap: { vi: 'Hỗ trợ và kháng cự', en: 'Support and resistance' }, body: <>
+      <h3>{t({ vi: 'Hỗ trợ và kháng cự', en: 'Support and resistance' })}</h3>
+      <ul className="facts">
+        <li><b className="up-t">{t({ vi: 'Hỗ trợ', en: 'Support' })}</b> — {t({ vi: 'vùng bên dưới, nơi phe bò nhiều lần ra tay mua, đỡ giá không cho rơi tiếp.', en: 'the zone below where bulls kept stepping in to buy, stopping price from falling further.' })}</li>
+        <li><b className="down-t">{t({ vi: 'Kháng cự', en: 'Resistance' })}</b> — {t({ vi: 'vùng bên trên, nơi phe gấu nhiều lần ra tay bán, chặn giá không cho lên tiếp.', en: 'the zone above where bears kept stepping in to sell, stopping price from rising further.' })}</li>
+      </ul>
+      <p>{t({ vi: 'Giá không quay đầu đúng một con số, nên ta vẽ thành một dải có hai mép: hỗ trợ 98–100, kháng cự 110–112. Bấm “Tắt vùng” để so với biểu đồ gốc.', en: 'Price doesn’t turn at one exact number, so we draw a band with two edges: support 98–100, resistance 110–112. Press “Hide zones” to compare with the raw chart.' })}</p>
     </> },
-    { cap: { vi: 'Chạm mép rồi bật', en: 'Touch the edge, bounce' }, body: <>
-      <h3>{t({ vi: 'Lần 1: chạm mép vùng rồi bật', en: 'Case 1: touches the edge and bounces' })}</h3>
-      <Obs>{t({ vi: 'Giá chạm mép dưới kháng cự (110) rồi quay xuống; sau đó chạm mép trên hỗ trợ (100) rồi quay lên.', en: 'Price touched the lower edge of resistance (110) and turned down; then the upper edge of support (100) and turned up.' })}</Obs>
+    { cap: { vi: 'Chạm mép rồi bật', en: 'Touch and bounce' }, body: <>
+      <h3>{t({ vi: 'Kiểu 1: chạm mép rồi bật lại', en: 'Case 1: touch the edge, bounce' })}</h3>
+      <Obs>{t({ vi: 'Giá lên tới mép kháng cự (110) thì phe gấu chặn lại, giá quay xuống. Xuống tới mép hỗ trợ (100) thì phe bò đỡ, giá quay lên.', en: 'Price reached the edge of resistance (110), bears stopped it and it turned down. At the edge of support (100), bulls caught it and it turned up.' })}</Obs>
     </> },
-    { cap: { vi: 'Xuyên bằng râu, đóng trở lại', en: 'Wick through, close back' }, body: <>
-      <h3>{t({ vi: 'Lần 2: xuyên bằng râu rồi đóng cửa trở lại', en: 'Case 2: wicks through and closes back' })}</h3>
-      <Obs>{t({ vi: 'Một cây chọc râu vào sâu trong kháng cự rồi đóng dưới 110. Một cây khác chọc râu xuống dưới 98 rồi đóng lại trên 100.', en: 'One candle wicked deep into resistance and closed below 110. Another wicked below 98 and closed back above 100.' })}</Obs>
-      <p>{t({ vi: 'Giá đã giao dịch ngoài vùng, nhưng không đóng cửa ở đó.', en: 'Price traded outside the zone but did not close there.' })}</p>
+    { cap: { vi: 'Chọc thủng bằng râu rồi quay về', en: 'Wick through, then back' }, body: <>
+      <h3>{t({ vi: 'Kiểu 2: chọc thủng bằng râu, rồi quay về', en: 'Case 2: wick through, then back' })}</h3>
+      <Obs>{t({ vi: 'Có lúc phe gấu kéo giá xuống dưới 98. Nhưng tới cuối giờ, phe bò kéo lên lại và nến đóng trên 100. Phía trên cũng vậy: râu chọc sâu vào kháng cự rồi nến đóng dưới 110.', en: 'At one point bears pulled price below 98. But by the end of the hour bulls pulled it back and the candle closed above 100. Same at the top: a wick poked deep into resistance, then the candle closed below 110.' })}</Obs>
+      <p>{t({ vi: 'Râu đã đi qua vùng, nhưng giá đóng cửa không ở đó.', en: 'The wick went through, but the close did not stay there.' })}</p>
     </> },
-    { cap: { vi: 'Đóng ngoài vùng, đi tiếp', en: 'Close outside, continue' }, body: <>
-      <h3>{t({ vi: 'Lần 3: đóng cửa bên ngoài và đi tiếp', en: 'Case 3: closes outside and keeps going' })}</h3>
-      <Obs>{t({ vi: 'Một cây đóng cửa ở 97,4 — dưới mép 98 — và các cây sau tiếp tục giảm.', en: 'A candle closed at 97.4 — below the 98 edge — and the next candles kept falling.' })}</Obs>
-      <p>{t({ vi: 'Cùng một vùng, ba kiểu phản ứng khác nhau. Vùng giá cho biết chỗ cần chú ý, không cho biết trước giá sẽ làm gì.', en: 'Same zone, three different reactions. A zone tells you where to pay attention, not what price will do.' })}</p>
+    { cap: { vi: 'Thủng thật', en: 'A real break' }, body: <>
+      <h3>{t({ vi: 'Kiểu 3: thủng thật', en: 'Case 3: a real break' })}</h3>
+      <Obs>{t({ vi: 'Lần này nến đóng ở 97,4 — dưới vùng — và các cây sau tiếp tục giảm. Phe bò không đỡ nổi nữa.', en: 'This time a candle closed at 97.4 — below the zone — and the next candles kept falling. The bulls couldn’t hold it anymore.' })}</Obs>
+      <p>{t({ vi: 'Cùng một vùng, ba kết cục khác nhau. Vùng giá cho biết chỗ cần chú ý, không cho biết trước kết quả.', en: 'Same zone, three different endings. A zone tells you where to pay attention, not how it will end.' })}</p>
     </> },
-    { cap: { vi: 'Phá kháng cự, quay lại kiểm tra', en: 'Breakout and retest' }, body: <>
-      <h3>{t({ vi: 'Phá kháng cự rồi quay lại kiểm tra', en: 'Break resistance, then come back to test it' })}</h3>
-      <Obs>{t({ vi: 'Giá đóng trên 112 và đi lên, sau đó quay về gần vùng 110–112.', en: 'Price closed above 112 and rallied, then came back near 110–112.' })}</Obs>
-      <Scn>{t({ vi: '“Kháng cự trở thành hỗ trợ” là một khả năng cần quan sát khi giá quay lại — không phải điều chắc chắn. Chọn hai kết quả để so sánh.', en: '“Resistance becomes support” is a possibility to watch when price returns — not a certainty. Switch between the two outcomes.' })}</Scn>
+    { cap: { vi: 'Vượt kháng cự rồi quay lại thử', en: 'Break out, then retest' }, body: <>
+      <h3>{t({ vi: 'Vượt kháng cự, rồi quay lại thử', en: 'Break above resistance, then come back to test it' })}</h3>
+      <Obs>{t({ vi: 'Phe bò đẩy giá đóng trên 112 và đi lên. Sau đó giá quay về gần vùng 110–112.', en: 'Bulls pushed price to close above 112 and rally. Then price came back near 110–112.' })}</Obs>
+      <Scn>{t({ vi: 'Có thể vùng cũ giờ thành chỗ phe bò đỡ giá (“kháng cự thành hỗ trợ”) — nhưng đó chỉ là một khả năng cần quan sát, không chắc chắn. Chọn hai kết quả để so sánh.', en: 'The old zone may now be where bulls defend (“resistance turns into support”) — but that’s only a possibility to watch, not a sure thing. Switch between the two outcomes.' })}</Scn>
       <div className="row">{outcomeSeg}</div>
     </> },
   ]
-  const shows = [R.length, R.length, 10, 18, R.length]
+  const focus: number[][] = [[], [], [E.touchRes, E.touchSup], [E.rejectRes, E.wickSup], [E.closeOut, E.closeOut + 1, E.closeOut + 2]]
   const hlsBy: ChartHL[][] = [[], [], [
-    { i: E.touchRes, mode: 'range', text: t({ vi: 'chạm mép', en: 'touch' }) }, { i: E.touchSup, mode: 'range', text: t({ vi: 'chạm mép', en: 'touch' }) },
+    { i: E.touchRes, mode: 'range', text: t({ vi: 'gấu chặn', en: 'bears block' }) }, { i: E.touchSup, mode: 'range', text: t({ vi: 'bò đỡ', en: 'bulls catch' }) },
   ], [
-    { i: E.rejectRes, mode: 'range', text: t({ vi: 'râu xuyên', en: 'wick' }) }, { i: E.wickSup, mode: 'range', text: t({ vi: 'râu xuyên', en: 'wick' }) },
-  ], [{ i: E.closeOut, mode: 'body', tone: 'warn', text: t({ vi: 'đóng ngoài', en: 'close out' }) }]]
+    { i: E.rejectRes, mode: 'range', text: t({ vi: 'râu chọc', en: 'wick' }) }, { i: E.wickSup, mode: 'range', text: t({ vi: 'râu chọc', en: 'wick' }) },
+  ], [{ i: E.closeOut, mode: 'body', tone: 'warn', text: t({ vi: 'đóng dưới vùng', en: 'close below' }) }]]
 
-  const stage = (s: number) => {
+  const stage = (s: number, pos: number) => {
     if (s === 5) {
-      const cs = [...D.BRK_HISTORY, ...(outcome === 'held' ? D.BRK_HELD : D.BRK_FAILED)]
+      const fut = outcome === 'held' ? D.BRK_HELD : D.BRK_FAILED
+      const cs = [...D.BRK_HISTORY, ...fut]
       const H = D.BRK_HISTORY.length
-      return <Chart label={t({ vi: 'Phá kháng cự và kiểm tra lại', en: 'Breakout and retest' })} candles={cs} y0={100} y1={120}
-        zones={zonesOn ? [Z.res(true)] : []}
-        spans={[{ from: H, to: cs.length - 1, text: outcome === 'held' ? t({ vi: 'giữ được', en: 'held' }) : t({ vi: 'thất bại', en: 'failed' }) }]}
-        hls={[{ i: 5, mode: 'body', text: t({ vi: 'đóng trên 112', en: 'close > 112' }) }, { i: H, mode: 'range', tone: outcome === 'held' ? 'up' : 'warn' }]} />
+      const show = H + fut.length * build(pos, 5)
+      return <div className="layer scene-in" key="brk"><Chart label={t({ vi: 'Vượt kháng cự và quay lại thử', en: 'Breakout and retest' })} candles={cs} show={show} slots={cs.length} tween={false} y0={100} y1={120}
+        zones={zonesOn ? [Z.res(show > H)] : []}
+        spans={show > H + 0.5 ? [{ from: H, to: cs.length - 1, text: outcome === 'held' ? t({ vi: 'giữ được', en: 'held' }) : t({ vi: 'thất bại', en: 'failed' }) }] : []}
+        hls={[{ i: 5, mode: 'body', text: t({ vi: 'đóng trên 112', en: 'close > 112' }) }, { i: H, mode: 'range', tone: outcome === 'held' ? 'up' : 'warn' }]} /></div>
     }
+    const show = s === 0 ? 2 + (R.length - 2) * build(pos, 0) : R.length
     const hls = hlsBy[s]
     const inZone = (z: { lo: number; hi: number }) => hls.some((h) => R[h.i].l <= z.hi && R[h.i].h >= z.lo)
-    return <Chart label={t({ vi: 'Hỗ trợ và kháng cự', en: 'Support and resistance' })} candles={R} show={shows[s]} y0={92} y1={114}
-      zones={s >= 1 && zonesOn ? [Z.res(inZone(D.RES)), Z.sup(inZone(D.SUP))] : []} hls={hls} />
+    const zg = into(pos, 1)
+    return <Chart label={t({ vi: 'Hỗ trợ và kháng cự', en: 'Support and resistance' })} candles={R} show={show} slots={R.length} tween={false} y0={92} y1={114}
+      dim={focus[s].length ? focus[s] : undefined}
+      zones={s >= 1 && zonesOn ? [Z.res(inZone(D.RES), zg), Z.sup(inZone(D.SUP), zg)] : []} hls={hls} />
   }
   return (
     <section id="ch3" data-chapter="ch3" className="chapter">

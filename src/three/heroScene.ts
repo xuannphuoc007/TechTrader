@@ -40,25 +40,23 @@ export async function createHeroScene(canvas: HTMLCanvasElement, left: { cs: Can
       const isPin = i === n - 1
       const up = c.c >= c.o
       const col = up ? UP : DOWN
+      const base = col.clone()
       const mat = new THREE.MeshStandardMaterial({
-        color: col, roughness: 0.4, metalness: 0.1, transparent: true,
-        opacity: isPin ? 1 : up ? 0.4 : 0.6, emissive: isPin ? GOLD : new THREE.Color(0), emissiveIntensity: isPin ? 0.22 : 0,
+        color: isPin ? base : base.lerp(new THREE.Color('#0b0d10'), 0.35), roughness: 0.4, metalness: 0.1, emissive: isPin ? GOLD : new THREE.Color(0), emissiveIntensity: isPin ? 0.22 : 0,
       })
       disposables.push(mat)
       const top = Math.max(c.o, c.c), bot = Math.min(c.o, c.c)
-      const add = (a: number, b: number, w: number) => {
-        const m = new THREE.Mesh(box, mat)
+      const add = (a: number, b: number, w: number, mm = mat) => {
+        const m = new THREE.Mesh(box, mm)
         m.scale.set(w, Math.max(0.03, (b - a) * K), w)
         m.position.set(x0 + i * sp, ((a + b) / 2 - MID) * K, 0)
         g.add(m)
-        if (up) {
-          const e = new THREE.LineSegments(new THREE.EdgesGeometry(box), new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: isPin ? 1 : 0.6 }))
-          m.add(e)
-        }
       }
+      const wickMat = new THREE.MeshStandardMaterial({ color: isPin ? col : col.clone().lerp(new THREE.Color('#0b0d10'), 0.35), roughness: 0.5, emissive: isPin ? GOLD : new THREE.Color(0), emissiveIntensity: isPin ? 0.22 : 0 })
+      disposables.push(wickMat)
       add(bot, top, isPin ? 0.5 : 0.42)
-      add(top, c.h, 0.07)
-      add(c.l, bot, 0.07)
+      add(top, c.h, 0.07, wickMat)
+      add(c.l, bot, 0.07, wickMat)
       if (isPin) {
         const light = new THREE.PointLight(0xf0b90b, 6, 6, 1.6)
         light.position.set(x0 + i * sp, ((c.l + c.h) / 2 - MID) * K, 1.6)
@@ -87,10 +85,12 @@ export async function createHeroScene(canvas: HTMLCanvasElement, left: { cs: Can
       cam.position.z = Math.max(hh / tf, hw / (tf * cam.aspect)) + 1.5
       cam.updateProjectionMatrix()
     },
-    render(t: number, mx: number, my: number) {
+    render(t: number, mx: number, my: number, sp = 0) {
       if (!w) return
-      root.rotation.y = -0.18 + mx * 0.12 + Math.sin(t / 3000) * 0.05
-      root.rotation.x = 0.06 + my * 0.06
+      root.rotation.y = -0.18 + mx * 0.12 + Math.sin(t / 3000) * 0.05 + sp * 0.9
+      root.rotation.x = 0.06 + my * 0.06 + sp * 0.35
+      root.position.z = sp * 4
+      root.position.y = sp * 1.6
       gl.position.y = by[0] + Math.sin(t / 1700) * 0.06
       gr.position.y = by[1] + Math.sin(t / 1700 + 1.4) * 0.06
       renderer.render(scene, cam)

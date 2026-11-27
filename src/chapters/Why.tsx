@@ -6,32 +6,33 @@ import { Block, ChapterHead, Obs, Seg } from '../components/ui'
 import { PinPair } from './Hero'
 import * as D from '../data/series'
 import { pivots } from '../lib/candles'
+import { build, clamp, into, lerp, stagger } from '../lib/scroll'
 
-function DefStage({ step }: { step: number }) {
+function DefStage({ step, pos }: { step: number; pos: number }) {
   const t = useT()
   const fmt = useFmt()
   const cs = D.PIN_SUP
   const pv = pivots(cs, 2)
-  const sz = { ...D.SUP, label: t({ vi: `Vùng cần chú ý ${fmt(D.SUP.lo)}–${fmt(D.SUP.hi)}`, en: `Zone to watch ${fmt(D.SUP.lo)}–${fmt(D.SUP.hi)}` }) }
-  if (step === 1) {
-    return (
-      <Chart label={t({ vi: 'Những gì Price Action quan sát', en: 'What price action looks at' })} candles={cs} {...D.PIN_DOMAIN}
-        zones={[sz]}
-        spans={[{ from: 0, to: 4, text: t({ vi: 'nhịp giảm', en: 'down leg' }) }]}
-        marks={[...pv.map((p) => ({ i: p.i, at: p.type === 'H' ? 'high' as const : 'low' as const, text: p.type === 'H' ? t({ vi: 'đỉnh', en: 'high' }) : t({ vi: 'đáy', en: 'low' }), tone: 'muted' as const }))]}
-        hls={[{ i: cs.length - 1, mode: 'range', text: t({ vi: 'phản ứng tại vùng', en: 'reaction at the zone' }) }]}
-        title={t({ vi: 'Nến · nhịp · đỉnh đáy · phản ứng tại vùng', en: 'Candles · legs · swings · reactions' })} />
-    )
-  }
+  const n = cs.length
+  const z1 = into(pos, 1)
+  const sz = { ...D.SUP, grow: z1, icon: 'bull' as const, label: t({ vi: `Hỗ trợ ${fmt(D.SUP.lo)}–${fmt(D.SUP.hi)}: nơi phe bò từng đỡ giá`, en: `Support ${fmt(D.SUP.lo)}–${fmt(D.SUP.hi)}: where bulls defended before` }) }
+  // step 2 replays the chart from the start: the zone is there before price arrives
+  let show = n
+  if (pos >= 1.7) show = pos < 2 ? lerp(n, 2, into(pos, 2)) : pos < 3 ? 2 + 5 * build(pos, 2) : 7 + (n - 7) * build(pos, 3)
+  const lv = into(pos, 3)
+  const b1 = build(pos, 1)
   return (
-    <Chart label={t({ vi: 'Vùng, điều kiện và điểm vô hiệu viết trước', en: 'Zone, condition and invalidation written in advance' })} candles={cs} show={step === 2 ? 7 : cs.length} {...D.PIN_DOMAIN}
+    <Chart label={t({ vi: 'Những gì Price Action quan sát', en: 'What price action looks at' })} candles={cs} show={Math.min(n, Math.max(1, show))} {...D.PIN_DOMAIN} tween={false}
       zones={[sz]}
+      spans={step === 1 && b1 > 0.2 ? [{ from: 0, to: 4, text: t({ vi: 'một nhịp giảm', en: 'a down leg' }) }] : []}
+      marks={step === 1 ? pv.map((p, k) => ({ i: p.i, at: p.type === 'H' ? 'high' as const : 'low' as const, text: p.type === 'H' ? t({ vi: 'đỉnh', en: 'high' }) : t({ vi: 'đáy', en: 'low' }), tone: 'muted' as const, op: stagger(b1, k, pv.length, 0.3, 0.8) })) : []}
+      hls={step === 1 ? [{ i: n - 1, mode: 'range', text: t({ vi: 'phản ứng tại vùng', en: 'reaction at the zone' }) }] : []}
+      icons={step === 1 ? [{ i: n - 1, price: D.PIN.l, kind: 'bear', dx: -32, op: clamp(b1 * 3), text: t({ vi: 'gấu kéo xuống', en: 'bears pull down' }) }, { i: n - 1, price: D.PIN.h + 1.8, kind: 'bull', dx: -32, op: clamp(b1 * 3 - 1), text: t({ vi: 'bò kéo lên lại', en: 'bulls pull back up' }) }] : []}
       levels={step === 3 ? [
-        { price: 102.4, label: t({ vi: 'Điều kiện: đóng trên', en: 'Condition: close above' }), tone: 'cyan' },
-        { price: 96.6, label: t({ vi: 'Vô hiệu: đóng dưới', en: 'Invalid: close below' }), tone: 'warn' },
+        { price: 102.4, label: t({ vi: 'Điều kiện: đóng trên', en: 'Condition: close above' }), tone: 'cyan', op: lv },
+        { price: 96.6, label: t({ vi: 'Báo sai: đóng dưới', en: 'Wrong if: close below' }), tone: 'warn', op: clamp(lv * 2 - 0.5) },
       ] : []}
-      future={step === 2}
-      title={step === 2 ? t({ vi: 'Vùng được vẽ trước khi giá chạm tới', en: 'Zone drawn before price arrives' }) : t({ vi: 'Điều kiện và điểm vô hiệu viết sẵn', en: 'Condition and invalidation written down' })} />
+      title={step === 1 ? t({ vi: 'Nến · nhịp · đỉnh đáy · phản ứng tại vùng', en: 'Candles · legs · swings · reactions' }) : step === 2 ? t({ vi: 'Vùng đã có sẵn trước khi giá chạm tới', en: 'The zone is there before price arrives' }) : step === 3 ? t({ vi: 'Viết sẵn điều kiện và chỗ báo sai', en: 'Condition and “wrong if” written in advance' }) : undefined} />
   )
 }
 
@@ -39,29 +40,26 @@ export function Why() {
   const t = useT()
   const steps = [
     {
-      cap: { vi: 'Cùng hình dáng, hai bối cảnh', en: 'Same shape, two contexts' },
+      cap: { vi: 'Hai cây nến giống hệt nhau', en: 'Two identical candles' },
       body: (
         <>
           <h3>{t({ vi: 'Hai cây nến giống hệt nhau', en: 'Two identical candles' })}</h3>
-          <p>{t({ vi: 'Cả hai đều là cây nến râu dưới dài, cùng giá mở, cao, thấp, đóng.', en: 'Both are long lower-wick candles with the same open, high, low and close.' })}</p>
+          <p>{t({ vi: 'Hai cây có cùng 4 con số giá. Cả hai đều có râu dưới dài: phe gấu từng kéo giá xuống sâu, rồi phe bò kéo giá lên lại.', en: 'Both have the same four prices. Both have a long lower wick: the bears pulled price down hard, then the bulls pulled it back up.' })}</p>
           <ul className="facts">
-            <li><b>①</b> {t({ vi: 'Nằm giữa vùng đi ngang, cách xa cả hỗ trợ và kháng cự.', en: 'Sits in the middle of a range, far from both support and resistance.' })}</li>
-            <li><b>②</b> {t({ vi: 'Giá vừa xuống dưới hỗ trợ 98, rồi đóng cửa trở lại ở 101 — phía trên vùng.', en: 'Price just traded below support at 98, then closed back at 101 — above the zone.' })}</li>
+            <li><b>①</b> {t({ vi: 'Nằm lơ lửng ở giữa, không gần vùng nào.', en: 'Floats in the middle, near no zone.' })}</li>
+            <li><b>②</b> {t({ vi: 'Giá vừa rơi xuống dưới vùng hỗ trợ 98, rồi được kéo lên đóng cửa ở 101 — trên vùng.', en: 'Price just fell below support at 98, then got pulled back up to close at 101 — above the zone.' })}</li>
           </ul>
-          <p className="ask">{t({ vi: '“Nếu hình dáng giống nhau, vì sao hai cây này lại kể hai câu chuyện khác nhau?”', en: '“If the shape is the same, why do these two candles tell different stories?”' })}</p>
+          <p className="ask">{t({ vi: '“Hình dáng giống nhau, vậy sao ý nghĩa lại khác nhau?”', en: '“Same shape — so why do they mean different things?”' })}</p>
         </>
       ),
     },
     {
-      cap: { vi: 'Price Action là gì', en: 'What price action is' },
+      cap: { vi: 'Câu trả lời: vị trí', en: 'The answer: location' },
       body: (
         <>
-          <h3>{t({ vi: 'Price Action là gì?', en: 'What is price action?' })}</h3>
-          <p>{t({
-            vi: 'Price Action (hành động giá) là cách quan sát hành vi của giá qua nến, nhịp di chuyển, các đỉnh đáy và cách giá phản ứng tại những vùng quan trọng.',
-            en: 'Price action is the practice of watching how price behaves through candles, legs of movement, swing highs and lows, and how price reacts at important zones.',
-          })}</p>
-          <p>{t({ vi: 'Câu trả lời cho câu hỏi trước: cây ② nằm ở vùng giá quan trọng và cho thấy giá đã phản ứng tại đó. Cây ① thì không.', en: 'The answer to the previous question: candle ② sits at an important zone and shows a reaction there. Candle ① does not.' })}</p>
+          <h3>{t({ vi: 'Câu trả lời nằm ở vị trí', en: 'The answer is location' })}</h3>
+          <p>{t({ vi: 'Cây ② nằm ngay vùng hỗ trợ — chỗ trước đây phe bò từng ra tay đỡ giá. Phe gấu kéo thủng xuống dưới vùng, nhưng phe bò kéo lên lại được. Cây ① thì nằm giữa chừng, chẳng có gì đáng chú ý.', en: 'Candle ② sits right at support — a place where bulls stepped in before. The bears pushed below it, but the bulls pulled price back. Candle ① sits halfway, with nothing notable around it.' })}</p>
+          <p><b className="gold-t">Price Action</b> {t({ vi: '(hành động giá) là cách đọc biểu đồ bằng chính giá: nhìn cây nến, nhìn giá đi lên đi xuống, nhìn các đỉnh đáy, và xem giá phản ứng ra sao ở những vùng quan trọng.', en: 'means reading a chart from price itself: the candles, how price moves up and down, the highs and lows, and how price reacts at important zones.' })}</p>
         </>
       ),
     },
@@ -69,11 +67,11 @@ export function Why() {
       cap: { vi: 'Lợi ích 1–3', en: 'Benefits 1–3' },
       body: (
         <>
-          <h3>{t({ vi: 'Price Action giúp ích ở đâu', en: 'Where price action helps' })}</h3>
+          <h3>{t({ vi: 'Học cái này được gì?', en: 'What do you get from it?' })}</h3>
           <ol className="benefits">
-            <li>{t({ vi: 'Bắt đầu từ chính biểu đồ giá, mỗi lần quan sát một yếu tố.', en: 'You start with the price chart itself and look at one thing at a time.' })}</li>
-            <li>{t({ vi: 'Vùng giá và đỉnh đáy cho biết chỗ cần chú ý trước khi giá chạm tới.', en: 'Zones and swings mark where to pay attention before price gets there.' })}</li>
-            <li>{t({ vi: 'Bạn viết rõ được điều kiện nào phải xảy ra thì ý tưởng mới đáng xem xét.', en: 'You can write down which conditions must happen before an idea is worth considering.' })}</li>
+            <li>{t({ vi: 'Bắt đầu được ngay với biểu đồ giá, mỗi lần chỉ nhìn một thứ.', en: 'You can start right away with the price chart, looking at one thing at a time.' })}</li>
+            <li>{t({ vi: 'Biết trước chỗ nào cần chú ý, trước khi giá chạm tới.', en: 'You know where to pay attention before price gets there.' })}</li>
+            <li>{t({ vi: 'Viết ra được: điều gì phải xảy ra thì mình mới tính tới chuyện vào lệnh.', en: 'You can write down what has to happen before you even consider a trade.' })}</li>
           </ol>
         </>
       ),
@@ -83,9 +81,9 @@ export function Why() {
       body: (
         <>
           <ol className="benefits" start={4}>
-            <li>{t({ vi: 'Điểm vô hiệu xác định trước giúp đánh giá rủi ro trước khi vào lệnh.', en: 'An invalidation point set in advance lets you judge risk before entering.' })}</li>
-            <li>{t({ vi: 'Chụp biểu đồ và ghi nhật ký giúp bạn xem lại vì sao mình hành động và có làm đúng kế hoạch không.', en: 'Screenshots and a journal let you check why you acted and whether you followed the plan.' })}</li>
-            <li>{t({ vi: 'Kỹ năng đọc giá là nền để kết hợp với chỉ báo hoặc phương pháp khác.', en: 'Reading price is a foundation you can combine with indicators or other methods.' })}</li>
+            <li>{t({ vi: 'Biết trước chỗ “báo sai” — nếu giá tới đó thì ý tưởng của mình sai — nên biết trước mình có thể mất bao nhiêu.', en: 'You know the “wrong if” point in advance — if price gets there your idea is wrong — so you know what you could lose.' })}</li>
+            <li>{t({ vi: 'Chụp lại biểu đồ, ghi nhật ký, rồi xem lại: mình làm vì sao, có làm đúng kế hoạch không.', en: 'Screenshot the chart, keep a journal, then review: why you acted and whether you stuck to the plan.' })}</li>
+            <li>{t({ vi: 'Là nền tảng để sau này học thêm chỉ báo hay cách khác.', en: 'It’s a foundation for learning indicators or other methods later.' })}</li>
           </ol>
         </>
       ),
@@ -96,7 +94,13 @@ export function Why() {
       <ChapterHead n={t({ vi: 'Mở bài', en: 'Opening' })} title={{ vi: 'Vì sao học Price Action?', en: 'Why learn price action?' }}
         lead={{ vi: 'Bắt đầu bằng một câu hỏi về hai cây nến.', en: 'We start with a question about two candles.' }} />
       <Scrolly label={t({ vi: 'Biểu đồ mở bài', en: 'Opening chart' })} steps={steps}
-        stage={(s) => (s === 0 ? <PinPair compact /> : <DefStage step={s} />)} />
+        stage={(s, pos) => {
+          const k = into(pos, 1)
+          return <>
+            {k < 1 && <div className="layer" style={{ opacity: 1 - k, transform: `scale(${1 - k * 0.05})` }}><PinPair compact /></div>}
+            {k > 0 && <div className="layer" style={{ opacity: k }}><DefStage step={Math.max(1, s)} pos={pos} /></div>}
+          </>
+        }} />
       <Compare />
       <Limits />
     </section>
