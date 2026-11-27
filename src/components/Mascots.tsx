@@ -63,13 +63,14 @@ export function Bubble({ x, y, text, tone, side = 'right', maxW = 260 }: { x: nu
   if (cur.trim()) lines.push(cur.trim())
   const bw = Math.min(maxW + 10, Math.max(...lines.map((l) => l.length)) * 8.2 + 24)
   const bh = lines.length * 18 + 14
-  const bx = side === 'right' ? x + 14 : x - 14 - bw
+  const bx = Math.max(4, side === 'right' ? x + 14 : x - 14 - bw)
   const by = y - bh / 2
   const col = tone === 'bull' ? 'var(--up)' : 'var(--down)'
-  const tail = side === 'right' ? `M${x},${y} L${bx + 2},${y - 6} L${bx + 2},${y + 6} Z` : `M${x},${y} L${bx + bw - 2},${y - 6} L${bx + bw - 2},${y + 6} Z`
+  const tailOk = side === 'right' || bx + bw <= x - 4
+  const tail = !tailOk ? '' : side === 'right' ? `M${x},${y} L${bx + 2},${y - 6} L${bx + 2},${y + 6} Z` : `M${x},${y} L${bx + bw - 2},${y - 6} L${bx + bw - 2},${y + 6} Z`
   return (
     <g className="bubble">
-      <path d={tail} fill="#141920" stroke={col} strokeWidth={1.5} />
+      {tail && <path d={tail} fill="#141920" stroke={col} strokeWidth={1.5} />}
       <rect x={bx} y={by} width={bw} height={bh} rx={10} fill="#141920" stroke={col} strokeWidth={1.5} />
       {lines.map((l, i) => <text key={i} x={bx + 12} y={by + 21 + i * 18} className="bubble-text" style={{ fill: col }}>{l}</text>)}
     </g>

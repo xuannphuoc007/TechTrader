@@ -60,7 +60,8 @@ export function Chart(p: Props) {
   const target = { x0: p.xFrom ?? -0.6, x1: p.xTo ?? n - 0.4, y0: p.y0, y1: p.y1 }
   const tw = useTween(target)
   const d = p.tween === false ? target : tw
-  const padL = 10, padR = 62, padT = 34, padB = 14
+  const narrow = w > 0 && w < 520
+  const padL = narrow ? 6 : 10, padR = narrow ? 46 : 62, padT = narrow ? 28 : 34, padB = narrow ? 18 : 14
   const pw = Math.max(10, w - padL - padR)
   const ph = Math.max(10, h - padT - padB)
   const X = (i: number) => padL + ((i - d.x0) / (d.x1 - d.x0)) * pw
@@ -84,7 +85,7 @@ export function Chart(p: Props) {
           {ticks.map((v) => (
             <g key={v}>
               <line x1={padL} x2={padL + pw} y1={Y(v)} y2={Y(v)} className="grid" />
-              <text x={padL + pw + 8} y={Y(v) + 4} className="axis">{fmt(v, 1)}</text>
+              <text x={padL + pw + (narrow ? 5 : 8)} y={Y(v) + 4} className="axis">{fmt(v, 1)}</text>
             </g>
           ))}
           <g clipPath={`url(#${clipId})`}>
@@ -160,12 +161,14 @@ export function Chart(p: Props) {
             if (ic.i >= show - 0.02 || ic.op === 0) return null
             const x = X(ic.i) + (ic.dx ?? 34), y = Y(ic.price)
             const tw2 = (ic.text?.length ?? 0) * 7.2 + 12
+            const left = x + 18 + tw2 > padL + pw
+            const px = left ? x - 18 - tw2 : x + 18
             return (
               <g key={'ic' + k} opacity={ic.op ?? 1}>
                 {ic.kind === 'bull' ? <BullHead x={x} y={y} s={0.8} /> : <BearHead x={x} y={y} s={0.8} />}
                 {ic.text && <>
-                  <rect x={x + 18} y={y - 10} width={tw2} height={20} rx={10} className="mark-pill" style={{ stroke: ic.kind === 'bull' ? 'var(--up)' : 'var(--down)' }} />
-                  <text x={x + 24} y={y + 4.5} className="mark-text" style={{ fill: ic.kind === 'bull' ? 'var(--up)' : 'var(--down)' }}>{ic.text}</text>
+                  <rect x={px} y={y - 10} width={tw2} height={20} rx={10} className="mark-pill" style={{ stroke: ic.kind === 'bull' ? 'var(--up)' : 'var(--down)' }} />
+                  <text x={px + 6} y={y + 4.5} className="mark-text" style={{ fill: ic.kind === 'bull' ? 'var(--up)' : 'var(--down)' }}>{ic.text}</text>
                 </>}
               </g>
             )
@@ -203,7 +206,7 @@ export function Chart(p: Props) {
           {p.overlay?.({ X, Y, padL, padT, pw, ph, w, h })}
           {p.title && <text x={padL + 2} y={20} className="chart-title">{p.title}</text>}
           {p.badge !== false && (
-            <text x={padL + pw} y={p.title && w < 560 ? h - 2 : 20} textAnchor="end" className="badge">{t({ vi: 'Dữ liệu giả lập', en: 'Simulated data' })}</text>
+            <text x={padL + pw} y={narrow || (p.title && w < 560) ? h - 3 : 20} textAnchor="end" className="badge">{t({ vi: 'Dữ liệu giả lập', en: 'Simulated data' })}</text>
           )}
           {p.future && show < n && Number.isInteger(show) && (
             <g>
@@ -225,8 +228,8 @@ export function CandleLegend() {
   const t = useT()
   return (
     <div className="legend" aria-hidden>
-      <span><i className="sw up" /> {t({ vi: 'Nến tăng ▲ (phe bò thắng phiên): thân viền xanh', en: 'Up candle ▲ (bulls won the session): teal outline' })}</span>
-      <span><i className="sw down" /> {t({ vi: 'Nến giảm ▼ (phe gấu thắng phiên): thân đỏ đặc', en: 'Down candle ▼ (bears won the session): solid coral' })}</span>
+      <span><i className="sw up" /> {t({ vi: 'Nến tăng ▲ (phe bò thắng phiên): thân xanh', en: 'Up candle ▲ (bulls won the session): teal body' })}</span>
+      <span><i className="sw down" /> {t({ vi: 'Nến giảm ▼ (phe gấu thắng phiên): thân đỏ', en: 'Down candle ▼ (bears won the session): coral body' })}</span>
     </div>
   )
 }

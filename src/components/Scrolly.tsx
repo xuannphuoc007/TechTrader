@@ -5,10 +5,22 @@ import { W } from '../lib/scroll'
 
 export type Step = { body: ReactNode; cap: TS }
 
+const isMobile = () => window.innerWidth < 900
+/** Mobile: the pinned stage covers the top; this is its bottom edge. */
+const stageBottom = () => 56 + window.innerHeight * 0.56
 /** A step's card becomes active when the step's top passes this line. */
-export const triggerLine = () => window.innerHeight * (window.innerWidth < 900 ? 0.8 : 0.6)
-/** Where a step's top is placed when navigating to it: the step is active and its build is complete. */
-export const stepTop = (el: HTMLElement) => triggerLine() - (1 - W) * el.offsetHeight + 4
+export const triggerLine = () => {
+  if (!isMobile()) return window.innerHeight * 0.6
+  const sb = stageBottom()
+  return sb + (window.innerHeight - sb) * 0.55
+}
+/** Where a step's top is placed when navigating to it: active, build complete, card visible. */
+export const stepTop = (el: HTMLElement) => {
+  const t = triggerLine() - (1 - W) * el.offsetHeight + 4
+  if (!isMobile()) return t
+  const pad = parseFloat(getComputedStyle(el).paddingTop) || 0
+  return Math.max(t, stageBottom() + 8 - pad)
+}
 
 /**
  * Pinned stage + scrolling steps. The stage receives a continuous position
@@ -119,8 +131,8 @@ export function Scrolly({ steps, stage, tools, label }: {
         <div ref={stageRef} className={`stage ${fs ? 'is-fs' : ''}`} role="region" aria-label={label}>
           <div className="stage-tools">
             {tools?.(active)}
-            <button className="btn ghost sm" onClick={fs ? exitFs : enterFs} aria-pressed={fs}>
-              {fs ? t({ vi: '✕ Thoát toàn màn hình', en: '✕ Exit full screen' }) : t({ vi: '⛶ Toàn màn hình', en: '⛶ Full screen' })}
+            <button className="btn ghost sm fs-btn" onClick={fs ? exitFs : enterFs} aria-pressed={fs} aria-label={fs ? t({ vi: 'Thoát toàn màn hình', en: 'Exit full screen' }) : t({ vi: 'Toàn màn hình', en: 'Full screen' })}>
+              {fs ? <>✕<span className="lbl"> {t({ vi: 'Thoát toàn màn hình', en: 'Exit full screen' })}</span></> : <>⛶<span className="lbl"> {t({ vi: 'Toàn màn hình', en: 'Full screen' })}</span></>}
             </button>
           </div>
           <div className="stage-body">{stage(active, Math.max(0, pos))}</div>

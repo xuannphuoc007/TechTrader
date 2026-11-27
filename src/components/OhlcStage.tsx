@@ -91,7 +91,7 @@ export function OhlcStage({ candle, focus, view, rot, op = 1 }: { candle: Candle
               <line x1={cx} x2={cx} y1={m.y(candle.h)} y2={m.y(top)} stroke={col} strokeWidth={Math.max(3, 0.22 * m.s)} opacity={hl && !hl.includes('upper') ? 0.25 : 1} />
               <line x1={cx} x2={cx} y1={m.y(bot)} y2={m.y(candle.l)} stroke={col} strokeWidth={Math.max(3, 0.22 * m.s)} opacity={hl && !hl.includes('lower') ? 0.25 : 1} />
               <rect x={cx - bw / 2} width={bw} y={m.y(top)} height={m.y(bot) - m.y(top)} rx={4}
-                fill={up ? '#123a35' : 'var(--down)'} stroke={col} strokeWidth={3} opacity={hl && !hl.includes('body') ? 0.25 : 1} />
+                fill={col} stroke={col} strokeWidth={3} opacity={hl && !hl.includes('body') ? 0.25 : 1} />
             </g>
           )}
           {use3d && !ready && <text x={cx} y={h / 2} textAnchor="middle" className="axis">…</text>}

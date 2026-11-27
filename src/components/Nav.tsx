@@ -126,9 +126,9 @@ export function BottomBar() {
   const { cur } = useCurrentChapter()
   return (
     <div className="bottom-bar" role="toolbar" aria-label={t({ vi: 'Điều hướng bài học', en: 'Lesson navigation' })}>
-      <button className="btn sm" onClick={() => goAnchor(-1)}>↑ {t({ vi: 'Trước', en: 'Prev' })}</button>
+      <button className="btn sm" onClick={() => goAnchor(-1)} aria-label={t({ vi: 'Trước', en: 'Prev' })}>↑<span className="lbl"> {t({ vi: 'Trước', en: 'Prev' })}</span></button>
       <button className="btn sm" onClick={() => scrollToId(CHAPTERS[cur].id)}>↺ {t({ vi: 'Xem lại', en: 'Replay' })}</button>
-      <button className="btn sm primary" onClick={() => goAnchor(1)}>{t({ vi: 'Tiếp', en: 'Next' })} ↓</button>
+      <button className="btn sm primary" onClick={() => goAnchor(1)} aria-label={t({ vi: 'Tiếp', en: 'Next' })}><span className="lbl">{t({ vi: 'Tiếp', en: 'Next' })} </span>↓</button>
     </div>
   )
 }

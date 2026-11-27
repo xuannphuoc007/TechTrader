@@ -27,8 +27,8 @@ export function Ch7() {
           <h4>1</h4>
           <Chart label={t({ vi: 'Cây nến cho câu 1', en: 'Candle for question 1' })} candles={[Q1]} y0={100} y1={110} tick={1} height={380} xFrom={-1.6} xTo={1.6} />
           <Quiz q={{ vi: 'Đọc OHLC của cây nến này.', en: 'Read this candle’s OHLC.' }} onAnswer={ans(1)} opts={[
-            { text: { vi: 'O 106 · H 109 · L 101 · C 103', en: 'O 106 · H 109 · L 101 · C 103' }, ok: true, fb: { vi: 'Nến giảm (thân đặc): mở ở đầu trên thân 106, đóng ở đầu dưới 103; râu kéo tới 109 và 101.', en: 'Down candle (solid body): opens at the top of the body, 106, closes at the bottom, 103; wicks reach 109 and 101.' } },
-            { text: { vi: 'O 103 · H 109 · L 101 · C 106', en: 'O 103 · H 109 · L 101 · C 106' }, fb: { vi: 'Đó là cách đọc nến tăng. Thân đặc đỏ ▼ nghĩa là đóng thấp hơn mở.', en: 'That’s how you’d read an up candle. A solid coral ▼ body means it closed below the open.' } },
+            { text: { vi: 'O 106 · H 109 · L 101 · C 103', en: 'O 106 · H 109 · L 101 · C 103' }, ok: true, fb: { vi: 'Nến đỏ là nến giảm: mở ở đầu trên thân 106, đóng ở đầu dưới 103; râu kéo tới 109 và 101.', en: 'A red candle is a down candle: it opens at the top of the body, 106, closes at the bottom, 103; wicks reach 109 and 101.' } },
+            { text: { vi: 'O 103 · H 109 · L 101 · C 106', en: 'O 103 · H 109 · L 101 · C 106' }, fb: { vi: 'Đó là cách đọc nến tăng. Nến đỏ ▼ nghĩa là đóng thấp hơn mở.', en: 'That’s how you’d read an up candle. A red ▼ candle means it closed below the open.' } },
             { text: { vi: 'O 106 · H 108 · L 102 · C 103', en: 'O 106 · H 108 · L 102 · C 103' }, fb: { vi: 'Đỉnh và đáy phải đọc ở đầu râu, không phải gần đầu râu: 109 và 101.', en: 'Read high and low at the wick tips: 109 and 101.' } },
             { text: { vi: 'O 109 · H 106 · L 103 · C 101', en: 'O 109 · H 106 · L 103 · C 101' }, fb: { vi: 'H luôn là giá cao nhất, L luôn là giá thấp nhất — cách đọc này đảo chỗ râu và thân.', en: 'H is always the highest price and L the lowest — this mixes up wicks and body.' } },
           ]} />
